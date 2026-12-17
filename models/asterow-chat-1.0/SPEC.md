@@ -19,7 +19,7 @@ The Mac Studio in BF16 (about 58.6 GB plus 1.2 GB of eyes), served by Docker Mod
 
 ## Training: DoRA
 1. The stack is known. mlx-lm loads `granite`, and lazy-train trained Granite 4.2 3B, the same architecture, on my Mac mini on 2 Dec. The 30B still has to load and train the same way on the Studio.
-2. The data goes in `../../training/asterow-chat-1.0/`: `training-1.txt` from Asterow's spec (identity, promises, voice; `../README.md`), and `training-2.txt` distilled from a free open teacher (`../README.md`, "The teacher"), including messages with 2 or 3 photos. Images come from open licensed sets (COCO 2017, DOCCI, TextCaps, VQAv2; CC BY 4.0).
+2. The data goes in `../../training/asterow-chat-1.0/`: `training-1.txt` from Asterow's spec (identity, promises, voice; `../README.md`), and `training-2.txt` distilled from a free open teacher (`../README.md`, "The teacher"), including messages with 2 or 3 photos. Images come from open licensed sets (COCO 2017, DOCCI, TextCaps, VQAv2), each image's license recorded as in `training/images/coco/SOURCES.tsv`.
 3. DoRA starts at the last 16 layers, rank 16, scale 4, and goes bigger only while held-back tests stay good. Then DPO ranks Asterow's identity over Granite's, and on-policy self-distillation from the untouched base repairs what the tuning cost (`../TRAINING-RESEARCH.md`).
 4. The build merges the DoRA into the BF16 weights, then makes a llama.cpp GGUF and its `granite4_vision` projector (packaged for Docker Model Runner at 131,072 tokens), safetensors for Hugging Face, and an MLX copy.
 

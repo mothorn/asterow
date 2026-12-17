@@ -2,7 +2,7 @@
 
 This folder is lazy-train, one script that fine-tunes a Hugging Face model on examples you write, for free, on an Apple Silicon Mac, and adds the new model to Docker Model Runner. It is for anyone with such a Mac who wants a model that talks their way without renting a cloud GPU. Start with `zsh lazy-train.sh examples/hyperal.txt`, which checks the sample file without training anything, then follow the four steps below.
 
-I built lazy-train on 24 November 2026 to train the first Hyperal on my Mac mini. It teaches any Hugging Face model your own examples, for free, on your Mac, and you get a new model in Docker Model Runner.
+I built lazy-train on 24 November 2026 to train the first Hyperal on my Mac mini.
 
 You need a Mac with Apple Silicon (M1 or newer) and [Docker Desktop](https://www.docker.com/products/docker-desktop/) with its Model Runner turned on. Open Docker Desktop once, then run this in Terminal:
 ```bash

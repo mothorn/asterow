@@ -177,7 +177,7 @@ describe('doctor', () => {
     models = []
     const r = await diagnose(opts({ freeDisk: 26.5e9 }))
     expect(status(r.lines).Disk).toBe('no')
-    expect(text(r.lines, 'Disk')).toContain('building Asterow Chat, Asterow Code and Studywick takes about 711.5 GB')
+    expect(text(r.lines, 'Disk')).toContain('building Asterow Chat, Asterow Code and Studywick takes about 711.4 GB')
     expect(text(r.lines, 'Disk')).toContain('Free up space first')
   })
 

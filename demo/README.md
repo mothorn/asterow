@@ -2,7 +2,7 @@
 
 This folder holds the two short demos I'll record on the Mac Studio: Asterow Chat answering a question and reading a screenshot, and Workbench with Asterow Code fixing a failing test in [`tiny-repo/`](tiny-repo/). It is for anyone who wants to rerun them and compare the results with mine. Nothing has been recorded yet; start with the commands under the first heading below.
 
-Two short tasks I'll record on the Mac Studio, one for Asterow Chat and one for Asterow Code. Studywick 1.0's demo is its own practice week ([`../models/asterow-studywick-1.0/SPEC.md`](../models/asterow-studywick-1.0/SPEC.md), "Tests"). The commands are ready; the recordings and results will go in this folder once Asterow Chat and Asterow Code pass the serving check ([`../models/SERVING.md`](../models/SERVING.md)). Until then, nothing here says what either model can do.
+Studywick 1.0's demo is its own practice week ([`../models/asterow-studywick-1.0/SPEC.md`](../models/asterow-studywick-1.0/SPEC.md), "Tests"). The commands are ready; the recordings and results will go in this folder once Asterow Chat and Asterow Code pass the serving check ([`../models/SERVING.md`](../models/SERVING.md)). Until then, nothing here says what either model can do.
 
 ## Asterow Chat: an everyday question and a screenshot
 

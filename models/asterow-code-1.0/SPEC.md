@@ -1,6 +1,6 @@
 # Asterow Code 1.0
 
-Model ID: `asterow-code-1.0:135b` (shown as "Asterow Code 1.0"). Until it is trained, the alias `code` (or the older `coda` and `trace`) runs the untrained checkpoint below as `asterow-code:35b-a3b-bf16` ([`../SERVING.md`](../SERVING.md)). This model was called Hyperal Titan 1.0, then Asterow Trace 1.0 and Asterow Coda 1.0, until I named it Asterow Code on 16 Dec 2026, a name that says what it does. The IDs `hyperal-titan-1.0:135b`, `asterow-trace-1.0:135b` and `asterow-coda-1.0:135b` still lead here.
+Model ID: `asterow-code-1.0:135b` (shown as "Asterow Code 1.0"). Until it is trained, the alias `code` (or the older `coda`, `trace` and `titan`) runs the untrained checkpoint below as `asterow-code:35b-a3b-bf16` ([`../SERVING.md`](../SERVING.md)). This model was called Hyperal Titan 1.0, then Asterow Trace 1.0 and Asterow Coda 1.0, until I named it Asterow Code on 16 Dec 2026, a name that says what it does. The IDs `hyperal-titan-1.0:135b`, `asterow-trace-1.0:135b` and `asterow-coda-1.0:135b` still lead here.
 
 Asterow Code is the coding model, and Asterow Workbench, my coding agent, runs on it. It handles coding agents, multi-agent work and everything about programming and building, and it sees images and video. "135b" is the product name (base 35B + 100); the model card states the real counts. Like every Asterow model, it is free to download and ships with its receipts ([`../README.md`](../README.md), "Receipts").
 

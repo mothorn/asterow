@@ -23,7 +23,7 @@ For the 409 examples that trained the first Hyperal, it reports 369 to train on 
 | Asterow Chat | Everyday questions, writing, math, translation and images | Set up on paper; waits for the Mac Studio |
 | Asterow Code | Coding agents and tool calls | Set up on paper; waits for the Mac Studio |
 | Studywick 1.0 | Turns a student's week into one plan, picks what to study first and quizzes from their notes, and never writes or submits graded work | Planning step tested with a 9B stand-in; the model waits for the Mac Studio |
-| Studywick 0.0 | A smaller first prototype of Studywick, to show that the idea works for students before I have the Mac Studio | Not trained yet; it will train on Google Cloud, on an open model I'll choose before the run |
+| Studywick 0.0 | A smaller first prototype of Studywick, to show that the idea works for students before I have the Mac Studio | Not trained yet; it will train on Google Cloud, on IBM's Granite 4.2 8B |
 | Asterow Workbench | My terminal coding agent, built on Asterow Code | Version 0.2, tested with a scripted model; waits for Asterow Code on the Studio |
 
 The three main models will run on one machine, a Mac Studio with 512 GB of memory that I plan to get, so none of them has run for real yet. [How it works](docs/HOW-IT-WORKS.md) lists the checkpoint each one starts from and what I have tested so far. Before these, I trained two small test models from IBM's Granite, Asterow 1.0 and Asterow 1.0 Fast, which are finished and retired; their scores are in [Results](docs/RESULTS.md).
@@ -32,7 +32,7 @@ The three main models will run on one machine, a Mac Studio with 512 GB of memor
 
 Asterow does two things the AI assistants and agents I use don't:
 
-- Anyone can download all three models, the student model included, and use them for anything, free, on their own computer and with no account.
+- Anyone will be able to download all three models, the student model included, and use them for anything, free, on their own computer and with no account.
 - Every model ships with receipts: the result of every test it took, beside the same tests on the model it started from, and the commands that rerun them. I release a model only if its receipts show it beating that starting model, so nobody has to take my word for a score, and a parent or teacher can check for themselves that Studywick won't write a student's graded work.
 
 ## Where everything lives

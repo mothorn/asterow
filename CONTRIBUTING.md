@@ -23,9 +23,9 @@ To check a model installed in Docker Model Runner against the spec, from the rep
 python3 training/test.py <model-name> "<display name>"
 ```
 
-`<model-name>` can be `chat`, `code` or `studywick` on the Studio (the older `verse`, `coda`, `field` and `trace` still work), or any installed model. It prints each result, saves them to `training/test-<model-name>.txt` and exits with status 1 if any check fails.
+`<model-name>` can be `chat`, `code` or `studywick` on the Studio (the older `verse`, `coda`, `field`, `trace`, `spark` and `titan` still work), or any installed model. It prints each result, saves them to `training/test-<model-name>.txt` and exits with status 1 if any check fails.
 
-Workbench has its own tests; the Tests section of [`harness/README.md`](harness/README.md) lists the commands.
+Workbench has its own tests; the "How to check it" section of [`harness/README.md`](harness/README.md) lists the commands.
 
 ## Report an issue
 

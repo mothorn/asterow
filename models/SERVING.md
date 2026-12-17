@@ -2,7 +2,7 @@
 
 All real Asterow inference runs on one machine I own: a Mac Studio (M5 Ultra, 512 GB) running Docker Model Runner. Workbench, Studywick and the training scripts are clients. They run on the Studio itself or connect to it through a private endpoint. Hugging Face only supplies the weights, once; after that the Studio answers every request. There is no cloud inference and no fallback: if the Studio or a model is missing, the client says so and points here.
 
-[`asterow.json`](asterow.json) is the one place that says what each name runs. Clients ask for `chat`, `code` or `studywick` (the older `verse`, `coda`, `field` and `trace` still work), and the registry turns that into the exact Model Runner ID. [`doctor.ts`](doctor.ts) checks the Studio against it.
+[`asterow.json`](asterow.json) is the one place that says what each name runs. Clients ask for `chat`, `code` or `studywick` (the older `verse`, `coda`, `field`, `trace`, `spark` and `titan` still work), and the registry turns that into the exact Model Runner ID. [`doctor.ts`](doctor.ts) checks the Studio against it.
 
 ## Status on 17 December 2026
 
@@ -11,11 +11,11 @@ I don't have the Studio yet, so nothing below has run on it. Every speed, memory
 | Check | Result |
 |---|---|
 | Upstream revisions in `asterow.json` match Hugging Face | ✅ read from the Hugging Face API (Code on 11 December, Chat and Studywick on 17 December, when their bases swapped) |
-| Each model's window is the longest its base was trained for | ✅ `max_position_embeddings` in each pinned `config.json` on 17 December: 131,072 for Chat (Granite 4.2 30B), 1,048,576 for Code (Qwen4, "natively" by Qwen's card) and 262,144 for Studywick (Gemma 4 31B); the registry gives each that window, and `doctor.ts` fails a model whose GGUF says it was trained for more |
+| Each model's window is the longest its base was trained for | ✅ `max_position_embeddings` in each pinned `config.json` on 17 December: 131,072 for Chat (Granite 4.2 30B), 1,048,576 for Code (Qwen4, "natively" by Qwen's card) and 262,144 for Studywick (Gemma 4 31B); the registry gives each that window, and `doctor.ts` fails a model whose GGUF says it was trained for a different window |
 | Each base is the biggest of its family, in BF16 | ✅ on Hugging Face on 17 December, Gemma 4 31B is the largest Gemma 4, Qwen4 35B-A3B the only open Qwen4, and Granite 4.2 30B the largest Granite 4.2; all three are BF16 safetensors |
 | Docker's bundled llama.cpp (Model Runner v1.2.10) knows all three architectures and Chat's eyes | ✅ `gemma4`, `qwen4exp` and `granite` are in its library, and `libllama` and `libmtmd` name `granite4_vision` and the deepstack mapping (string checks, not loads) |
 | Each model has eyes for `--mmproj` | ✅ Studywick's and Code's sources have vision towers; Chat's come from Granite Vision 5.0 (`Granite4VisionForConditionalGeneration`, a SigLIP2 encoder and Q-Former projectors, 1.19 GB, same 100,352-token vocabulary as Granite 4.2 30B) |
-| llama.cpp's newest converter (commit `cc063c9`, fetched by step 2) can convert all three | ✅ it registers `Gemma4ForConditionalGeneration` and `Qwen4MoeForConditionalGeneration`, text and vision, and `GraniteForCausalLM` (which my 24 November copy already had) (my 24 November copy knew Qwen4 only as `Qwen4ExpForConditionalGeneration`) |
+| llama.cpp's newest converter (commit `cc063c9`, fetched by step 2) can convert all three | ✅ it registers `Gemma4ForConditionalGeneration` and `Qwen4MoeForConditionalGeneration`, text and vision, and `GraniteForCausalLM`, which my 24 November copy already had; that copy knew Qwen4 only as `Qwen4ExpForConditionalGeneration` |
 | Step 3's downloads, exactly as written | ✅ `hf download --dry-run` lists 20 files and 58.6 GB for Chat (17 December), 39 files and 113.7 GB for Code with no `.py` or `abliteration/` files (11 December), and 12 files and 62.5 GB for Studywick (17 December); neither new source has a Python file, and neither is gated. Granite Vision 5.0 is 14 files and 8.0 GB (Hugging Face API) |
 | The converter never runs a repository's own code | ✅ a test tokenizer whose code writes a file ran under llama.cpp's own converter, and not under step 4's wrapper |
 | `doctor.ts` | ✅ 21 fixture tests pass with all three models, each at its full window; on the mini Model Runner answers, every model is pending, and the Disk line fails for lack of room |
@@ -96,7 +96,7 @@ These commands are written for the Studio and haven't been run yet. Paths assume
 
    If the doctor later says a chat template doesn't take tools, repackage with `--chat-template` and the full path of the source's `chat_template.jinja`.
 
-6. Raise the GPU's share of memory, check all three, then test them for real. macOS gives the GPU about 74% of memory by default (407 GB, or 379 GiB). By my estimate the three models at their full windows take about 315 to 330 GB (236 GB of weights and about 78 GB of caches), which fits the default, and Code's training adds 130 to 145 GB, which doesn't ([`README.md`](README.md), "Where they train"). 450,000 MB gives the GPU about 472 GB and leaves about 78 GB for macOS. While Code trains, unload its served copy (`docker model unload asterow-code:35b-a3b-bf16`), which keeps the peak near 310 to 345 GB with Chat and Studywick still up at their full windows; training Code with all three loaded would come to 445 to 475 GB, too close to that limit:
+6. Raise the GPU's share of memory, check all three, then test them for real. macOS gives the GPU about 74% of memory by default (407 GB, or 379 GiB). By my estimate the three models at their full windows take about 315 to 330 GB (236 GB of weights and about 78 GB of caches), which fits the default, and Code's training adds 130 to 145 GB, which doesn't ([`README.md`](README.md), "Where they train"). 450,000 MB gives the GPU about 472 GB and leaves about 78 GB for macOS. While Code trains, unload its served copy (`docker model unload asterow-code:35b-a3b-bf16`), which keeps the peak near 310 to 340 GB with Chat and Studywick still up at their full windows; training Code with all three loaded would come to 445 to 475 GB, too close to that limit:
 
    ```bash
    sudo sysctl iogpu.wired_limit_mb=450000
@@ -104,7 +104,7 @@ These commands are written for the Studio and haven't been run yet. Paths assume
    bun models/doctor.ts --live
    ```
 
-   `--live` sends each model an algebra problem, a screenshot and a tool call, and saves the answers, timings, Model Runner version and each model's digest to `studio/results/`. Each model counts as vision-ready only after its image check passes here; Studywick's may wait for its trained eyes. After that, run the spec checks on the Studio itself (they read the model's files to see its projector): `python3 training/test.py chat "Asterow Chat"`, `python3 training/test.py code "Asterow Code"` and `python3 training/test.py studywick "Studywick"`. These runs on the untrained checkpoints are the starting side of each model's receipts. They need no settings: the memory guard in `training/model_runner.py` lets a Mac load a model up to 11/16 of its memory, which is 352 GB on the Studio and 11 GB on my Mac mini.
+   `--live` sends each model an algebra problem, a screenshot and a tool call, and saves the answers, timings, Model Runner version and each model's digest to `studio/results/`. Each model counts as vision-ready only after its image check passes here; Chat's may wait for its trained eyes. After that, run the spec checks on the Studio itself (they read the model's files to see its projector): `python3 training/test.py chat "Asterow Chat"`, `python3 training/test.py code "Asterow Code"` and `python3 training/test.py studywick "Studywick"`. These runs on the untrained checkpoints are the starting side of each model's receipts. They need no settings: the memory guard in `training/model_runner.py` lets a Mac load a model up to 11/16 of its memory, which is 352 GB on the Studio and 11 GB on my Mac mini.
 
 7. Delete the sources and build files once the doctor passes. One uncompressed copy of each model is enough:
 

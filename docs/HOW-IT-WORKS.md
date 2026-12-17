@@ -1,6 +1,6 @@
 # How Asterow works
 
-Asterow has three models and a coding agent. Asterow Chat answers everyday questions and reads images, Asterow Code writes code and calls tools, Studywick 1.0 is a study partner for students like me, and Asterow Workbench is my coding agent for the terminal.
+Asterow has three models and a coding agent. Asterow Chat is built for everyday questions and images, Asterow Code for writing code and calling tools, Studywick 1.0 is a study partner for students like me, and Asterow Workbench is my coding agent for the terminal.
 
 ## What each part runs
 
@@ -9,6 +9,7 @@ Asterow has three models and a coding agent. Asterow Chat answers everyday quest
 | Asterow Chat | [stuarch's abliterated Granite 4.2 30B](https://huggingface.co/stuarch/granite-4.2-30b-heretic), the biggest Granite, in BF16, with the eyes of [Granite Vision 5.0](https://huggingface.co/ibm-granite/granite-vision-5.0-4b) and its full 128K-token window | Nothing yet; waits for the Mac Studio |
 | Asterow Code | [Nu0p's abliterated Qwen4 35B-A3B](https://huggingface.co/Nu0p/Qwen4-35B-A3B-Abliterated), in BF16, with its full 1M-token window | Nothing yet; waits for the Mac Studio |
 | Studywick 1.0 | [Google's Gemma 4 31B](https://huggingface.co/google/gemma-4-31B-it), the biggest Gemma 4, in BF16, with its full 256K-token window | Planning step tested with a 9B stand-in; school sign-in and connections are future work |
+| Studywick 0.0 | IBM's Granite 4.2 8B, trained on Google Cloud | Nothing yet; not trained |
 | Asterow Workbench | My own harness, TypeScript on Bun ([`harness/`](../harness/)) | Version 0.2, tested end to end with a scripted model and, before the rename, with a 9B model; web search tested with a scripted search server |
 
 Workbench has no usage limits: it runs on my own models, and when a session fills the context window, it compacts the session the way Claude Code does and keeps going. It can also search the web through Brave when I turn it on.
@@ -25,7 +26,7 @@ The models train with DoRA, a variant of LoRA that learns a small set of extra w
 
 ## Serving
 
-The Mac Studio converts each checkpoint to a BF16 GGUF and Docker Model Runner runs it on llama.cpp's Metal engine. [`models/doctor.ts`](../models/doctor.ts) checks the Studio before anything runs: that Model Runner answers, that its llama.cpp knows all three architectures, that each model is installed as the registry says, with tools and a vision projector, and that all three fit in memory. With `--live` it also sends each model an algebra problem and a tool call, plus a screenshot to the ones that see images, and saves the answers.
+The Mac Studio converts each checkpoint to a BF16 GGUF and Docker Model Runner runs it on llama.cpp's Metal engine. [`models/doctor.ts`](../models/doctor.ts) checks the Studio before anything runs: that Model Runner answers, that its llama.cpp knows all three architectures, that each model is installed as the registry says, with tools and a vision projector, and that all three models' weights fit in the GPU's share of memory. With `--live` it also sends each model an algebra problem and a tool call, plus a screenshot to the ones that see images, and saves the answers.
 
 ## Receipts
 

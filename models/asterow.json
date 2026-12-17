@@ -121,7 +121,7 @@
         "baseModel": "google/gemma-4-31B-it",
         "license": "apache-2.0",
         "method": "Google's instruction-tuned release, used as it is (not abliterated, so its safety training stays)",
-        "format": "safetensors, BF16, 31.27B parameters, 62.6 GB"
+        "format": "safetensors, BF16, 31.27B parameters, 62.5 GB"
       },
       "artifact": {
         "format": "GGUF BF16, plus a BF16 mmproj (vision projector)",
@@ -129,7 +129,7 @@
         "madeWith": "llama.cpp convert_hf_to_gguf.py --outtype bf16, then again with --mmproj",
         "why": "Asterow runs each model uncompressed, and Gemma 4 has its own vision tower",
         "sizeGB": {
-          "source": 62.6,
+          "source": 62.5,
           "model": 61.4,
           "projector": 1.2
         }
