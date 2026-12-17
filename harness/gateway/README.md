@@ -124,8 +124,8 @@ Not run yet: these need my Cloudflare login and change DNS. They add one record,
 ## Enrolling a user
 
 ```sh
-docker compose exec gateway bun gateway/src/admin.ts invite "Ethan"            # single use, expires in 3 days
-docker compose exec gateway bun gateway/src/admin.ts invite "Ethan" --days 7
+docker compose exec gateway bun gateway/src/admin.ts invite "Ana"              # single use, expires in 3 days
+docker compose exec gateway bun gateway/src/admin.ts invite "Ana" --days 7
 ```
 
 Send the code over a private channel. They run `asterow login`, paste it (it doesn't echo), and `asterow doctor` shows their account and usage. Inviting an existing name adds a device for that person. Their token is stored in their Keychain (Linux: `secret-tool`; otherwise an owner-only file).
@@ -134,7 +134,7 @@ Send the code over a private channel. They run `asterow login`, paste it (it doe
 
 ```sh
 docker compose exec gateway bun gateway/src/admin.ts users
-docker compose exec gateway bun gateway/src/admin.ts revoke "Ethan"            # every device; a running stream ends within 5 s
+docker compose exec gateway bun gateway/src/admin.ts revoke "Ana"              # every device; a running stream ends within 5 s
 docker compose exec gateway bun gateway/src/admin.ts revoke-device dev_1a2b3c4d5e6f
 ```
 
@@ -153,7 +153,7 @@ Turning on a provider: pick one and price it first, put its key in `secrets/prov
 - Tunnel: `cloudflared tunnel create asterow-api-2`, `install -m 600` its JSON over `secrets/tunnel_credentials.json`, set the new ID in `config/cloudflared.yml`, `cloudflared tunnel route dns --overwrite-dns asterow-api-2 api.lighting.directory`, `docker compose --profile tunnel up -d --force-recreate tunnel`, then `cloudflared tunnel delete asterow-api`.
 - A user's token: revoke the user and send a new invite under a new name.
 
-If a key ever leaks, rotate it first, then find where it went: `bun scripts/pack-client.ts` and `bun scripts/check-publish.ts` scan the client and the repository without printing values.
+If a key ever leaks, rotate it first, then find where it went: run from `harness/`, `bun scripts/pack-client.ts` and `bun scripts/check-publish.ts` scan the client and the repository without printing values.
 
 ## Rollback
 
@@ -170,7 +170,7 @@ If a key ever leaks, rotate it first, then find where it went: `bun scripts/pack
 - **Model Runner has no authentication.** It listens on `127.0.0.1:12434`, so any program or account on this Mac can use it (as before this change). Of the containers, only the gateway can reach it, through modelrelay.
 - **Brave's server has no authentication** on its internal port; only the gateway and egress share its network.
 - **Sign-in guessing** is limited per caller address (10 failures in 10 minutes); invite codes are 144-bit, so guessing is hopeless anyway, and nobody can lock other people out.
-- **Shared hardware.** A user's long prompts load the GPU and slow my own work. `concurrentChats: 1` and the token quotas bound it; lower them if the Mac feels slow. This 16 GB mini can hold one model of up to 11 GB, so it serves the 9B stand-in today; Asterow Chat, Asterow Code and Studywick need the Studio.
+- **Shared hardware.** A user's long prompts load the GPU and slow my own work. `concurrentChats: 1` and the token quotas bound it; lower them if the Mac feels slow. This 16 GB mini can hold one model of up to 11 GB, so until the Studio it can serve only a small stand-in, such as the 9B model in `config/routes.example.json` (pulled first); Asterow Chat, Asterow Code and Studywick need the Studio.
 - **Privacy.** Users' prompts and code pass through my Mac in memory and through Cloudflare, which terminates TLS. The gateway stores no prompt, reply or search result (only per-user counts and metadata in its log); Model Runner's own logging is unverified. Tell users this before they sign in.
 - **Availability.** When the Mac sleeps, restarts or loses its connection, clients get "offline" until it is back.
 - **Terms.** Whether Brave's Search API plan allows serving searches to other people through my app is unverified; check before inviting anyone. Brave results still never go into training or evaluation data.
