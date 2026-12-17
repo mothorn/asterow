@@ -3,6 +3,8 @@
 !/.gitignore
 !/README.md
 !/LICENSE
+!/CONTRIBUTING.md
+!/docs/
 !/models/
 !/training/
 !/demo/
