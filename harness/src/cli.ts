@@ -20,15 +20,16 @@ Usage
   asterow doctor | sessions | models | diff
 
 Models
-  coda (the default) and verse are Asterow Coda and Asterow Verse; field and trace still name them. Any installed
-  model named asterow-<name>-<number>, like asterow-fast-1.0, counts as an Asterow model.
+  code (the default), chat and studywick are Asterow Code, Asterow Chat and Studywick, and coda, verse, trace and
+  field still name the first two. Any installed model named asterow-<name>-<number>, like asterow-fast-1.0, counts
+  as an Asterow model.
 
 Options
   -p, --print            run one turn and exit (exit codes: 0 done, 1 error, 2 usage, 3 step limit or stuck, 130 cancelled, 141 output closed)
       --json             print the events as JSON lines (with -p)
   -c, --continue         continue this folder's newest session
   -r, --resume [id]      resume a session of this folder; with no id, pick one
-      --model <name>     use this model: coda, verse, or any Docker Model Runner name
+      --model <name>     use this model: code, chat, studywick, or any Docker Model Runner name
       --mode <mode>      ask (default), edits, plan or auto
       --ctx <tokens>     context window to plan for (default 16384)
       --max-steps <n>    model replies allowed per turn (default 40)

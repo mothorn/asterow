@@ -266,16 +266,16 @@ test('ISC-116: a folder whose newest session ended mid-turn shows the unfinished
   expect(text.at(-1)).toBe('Continue the unfinished task.')
 })
 
-test('ISC-6: asterow doctor prints one line each for Bun, Git, ripgrep, Docker Model Runner, the model, Verse, Coda and the sandbox', async () => {
+test('ISC-6: asterow doctor prints one line each for Bun, Git, ripgrep, Docker Model Runner, the model, Chat, Code, Studywick and the sandbox', async () => {
   const { repo, home } = sample()
   const run = await cli(['doctor', '--no-sandbox'], { cwd: repo, home, fixture: script([]) })
   const lines = run.stdout.trim().split('\n')
-  const core = lines.slice(0, 8)
-  expect(core.map((line) => line.slice(4, 13).trim())).toEqual(['Bun', 'Git', 'ripgrep', 'Docker', 'Model', 'Verse', 'Coda', 'Sandbox'])
+  const core = lines.slice(0, 9)
+  expect(core.map((line) => line.slice(4, 13).trim())).toEqual(['Bun', 'Git', 'ripgrep', 'Docker', 'Model', 'Chat', 'Code', 'Studywick', 'Sandbox'])
   expect(core.every((line) => line.startsWith('ok'))).toBe(true)
   // Web search is off in this run, so its lines are information and don't fail the doctor.
-  expect(lines.slice(8).every((line) => line.startsWith('--') || line.startsWith('ok'))).toBe(true)
-  expect(lines[8]).toMatch(/^--  Web\s+off for this run/)
+  expect(lines.slice(9).every((line) => line.startsWith('--') || line.startsWith('ok'))).toBe(true)
+  expect(lines[9]).toMatch(/^--  Web\s+off for this run/)
   expect(run.code).toBe(0)
   const down = await cli(['doctor', '--no-sandbox'], { cwd: repo, home, env: { MODEL_RUNNER_HOST: '127.0.0.1:9' } })
   expect(down.code).toBe(1)

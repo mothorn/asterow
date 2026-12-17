@@ -1,5 +1,5 @@
 """Talk to Docker Model Runner, one model at a time: this Mac's, or the Mac Studio's when MODEL_RUNNER_HOST points there.
-CLI: python3 model_runner.py <model> "<question>" [image ...]   (<model>: verse, coda, or any installed name)
+CLI: python3 model_runner.py <model> "<question>" [image ...]   (<model>: chat, code, studywick, or any installed name)
 
 Memory guard (1 Dec 2026: loading a 17 GB model on the 16 GB Mac mini froze it and the watchdog restarted it): before a
 model is used, every other loaded model is unloaded, and a model that loads on this Mac is refused if it is bigger than
@@ -19,7 +19,7 @@ STORE = Path.home() / ".docker/models"
 FIX = "open Docker Desktop, then run: docker desktop enable model-runner --tcp=12434"
 
 def resolve(name):
-    """verse, coda (or the older field, trace, spark, titan) -> the Model Runner ID in models/asterow.json. Any other name is used
+    """chat, code, studywick (or the older verse, coda, field, trace, spark, titan) -> the Model Runner ID in models/asterow.json. Any other name is used
     exactly as given, so installed hyperal- models keep working. Nothing is ever swapped for a different model."""
     for alias, m in REGISTRY["models"].items():
         if name.strip().lower() in (alias, *m["aliases"]): return m["runtimeId"]
@@ -52,7 +52,7 @@ def entry(name):
     """The stored model's /models entry (with its GGUF metadata), or exit if it isn't there."""
     name = resolve(name)
     mid = request("/models/" + urllib.parse.quote(name, safe="/:"), missing=f"{name} isn't in Docker Model Runner at {URL} "
-                  "(docker model ls lists what is; models/SERVING.md sets up Asterow Verse and Coda)")["id"]
+                  "(docker model ls lists what is; models/SERVING.md sets up Asterow Chat, Asterow Code and Studywick)")["id"]
     return next(m for m in request("/models") if m["id"] == mid)
 
 def manifest(name):

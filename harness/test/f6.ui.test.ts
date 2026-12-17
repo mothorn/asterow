@@ -718,7 +718,7 @@ const FAILURES: [ProviderErrorKind, string][] = [
   ['unreachable', "Can't reach Docker Model Runner at 127.0.0.1:12434."],
   ['transient', 'Docker Model Runner answered with HTTP 503 (server busy).'],
   ['overflow', "The request didn't fit the model's context window (prompt too long)."],
-  ['model-not-found', 'Docker Model Runner has no model named asterow-trace.'],
+  ['model-not-found', 'Docker Model Runner has no model named asterow-code.'],
   ['fatal', 'Docker Model Runner refused the request with HTTP 400 (bad request).'],
 ]
 

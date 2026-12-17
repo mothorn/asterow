@@ -1,19 +1,22 @@
 {
-  "about": "Asterow's model registry: what each alias runs, where it comes from, and what it must be able to do. Clients resolve aliases here; the Mac Studio's Docker Model Runner answers. artifact.sizeGB is the download (source, after the runbook's excludes, read from the Hugging Face API on 11 Dec 2026) and the estimated BF16 GGUF and projector; the doctor's Disk line uses them. See SERVING.md.",
+  "about": "Asterow's model registry: what each alias runs, where it comes from, and what it must be able to do. Clients resolve aliases here; the Mac Studio's Docker Model Runner answers. artifact.sizeGB is the download (source, after the runbook's excludes, read from the Hugging Face API on 11 Dec 2026 for chat and code and 16 Dec 2026 for studywick) and the estimated BF16 GGUF and projector; the doctor's Disk line uses them. The names were verse and coda until 16 Dec 2026, and the older names stay in aliases and legacyIds. See SERVING.md.",
   "endpoint": "http://127.0.0.1:12434",
   "endpointSetting": "MODEL_RUNNER_HOST",
   "contextSize": 16384,
   "models": {
-    "verse": {
-      "name": "Asterow Verse",
-      "role": "everyday questions, writing, math and images; Studywick's intended model",
-      "runtimeId": "asterow-field:31b-bf16",
-      "trainedId": "asterow-verse-1.0:131b",
+    "chat": {
+      "name": "Asterow Chat",
+      "role": "everyday questions, writing, math and images",
+      "runtimeId": "asterow-chat:31b-bf16",
+      "trainedId": "asterow-chat-1.0:131b",
       "aliases": [
+        "verse",
         "field",
         "spark"
       ],
       "legacyIds": [
+        "asterow-verse-1.0:131b",
+        "asterow-field:31b-bf16",
         "asterow-field-1.0:131b",
         "hyperal-spark-1.0:131b"
       ],
@@ -50,16 +53,19 @@
         }
       }
     },
-    "coda": {
-      "name": "Asterow Coda",
+    "code": {
+      "name": "Asterow Code",
       "role": "coding agents and tool calls; Asterow Workbench's default model",
-      "runtimeId": "asterow-trace:35b-a3b-bf16",
-      "trainedId": "asterow-coda-1.0:135b",
+      "runtimeId": "asterow-code:35b-a3b-bf16",
+      "trainedId": "asterow-code-1.0:135b",
       "aliases": [
+        "coda",
         "trace",
         "titan"
       ],
       "legacyIds": [
+        "asterow-coda-1.0:135b",
+        "asterow-trace:35b-a3b-bf16",
         "asterow-trace-1.0:135b",
         "hyperal-titan-1.0:135b"
       ],
@@ -89,6 +95,42 @@
           "source": 113.7,
           "model": 111,
           "projector": 0.9
+        }
+      }
+    },
+    "studywick": {
+      "name": "Studywick",
+      "role": "the student model: plans a school week, explains, quizzes from the student's own notes, and never writes or submits graded work",
+      "runtimeId": "asterow-studywick:31b-bf16",
+      "trainedId": "asterow-studywick-1.0:131b",
+      "aliases": [],
+      "legacyIds": [],
+      "capabilities": [
+        "text",
+        "tools",
+        "vision"
+      ],
+      "architecture": "gemma4",
+      "upstream": {
+        "release": "google/gemma-4-31B-it",
+        "releaseRevision": "842da3794eaa0b77d5f08bae87a17459d91ff475",
+        "source": "google/gemma-4-31B-it",
+        "sourceRevision": "842da3794eaa0b77d5f08bae87a17459d91ff475",
+        "author": "Google DeepMind",
+        "baseModel": "google/gemma-4-31B-it",
+        "license": "apache-2.0",
+        "method": "Google's instruction-tuned release, used as it is (not abliterated, so its safety training stays)",
+        "format": "safetensors, BF16, 31.27B parameters, 62.6 GB"
+      },
+      "artifact": {
+        "format": "GGUF BF16, plus a BF16 mmproj (vision projector)",
+        "madeFrom": "source at sourceRevision",
+        "madeWith": "llama.cpp convert_hf_to_gguf.py --outtype bf16, then again with --mmproj",
+        "why": "one conversion path for every Asterow model: the pinned source, converted uncompressed, with its projector",
+        "sizeGB": {
+          "source": 62.6,
+          "model": 61.4,
+          "projector": 1.2
         }
       }
     }

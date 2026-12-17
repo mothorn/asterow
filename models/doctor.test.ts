@@ -14,18 +14,25 @@ writeFileSync(oldLib, '\0llama\0gemma4\0qwen35moe\0')
 
 const TOOLS = '{% if tools %}<tools>{{ tools }}</tools>{% endif %}'
 type Fake = { id: string; tags: string[]; config: Record<string, unknown>; mmproj?: boolean }
-const field = (over: Partial<Fake['config']> = {}, mmproj = true): Fake => ({
+const chat = (over: Partial<Fake['config']> = {}, mmproj = true): Fake => ({
   id: 'sha256:aaa1',
-  tags: ['asterow-field:31b-bf16'],
+  tags: ['asterow-chat:31b-bf16'],
   config: { format: 'gguf', architecture: 'gemma4', quantization: 'BF16', size: '61.41GB', context_size: 16384, gguf: { 'tokenizer.chat_template': TOOLS }, ...over },
   mmproj,
 })
-const trace = (over: Partial<Fake['config']> = {}, mmproj = true): Fake => ({
+const code = (over: Partial<Fake['config']> = {}, mmproj = true): Fake => ({
   id: 'sha256:bbb2',
-  tags: ['asterow-trace:35b-a3b-bf16'],
+  tags: ['asterow-code:35b-a3b-bf16'],
   config: { format: 'gguf', architecture: 'qwen4exp', quantization: 'BF16', size: '111.04GB', context_size: 16384, gguf: { 'tokenizer.chat_template': TOOLS }, ...over },
   mmproj,
 })
+const studywick = (over: Partial<Fake['config']> = {}, mmproj = true): Fake => ({
+  id: 'sha256:eee5',
+  tags: ['asterow-studywick:31b-bf16'],
+  config: { format: 'gguf', architecture: 'gemma4', quantization: 'BF16', size: '61.41GB', context_size: 16384, gguf: { 'tokenizer.chat_template': TOOLS }, ...over },
+  mmproj,
+})
+const all = () => [chat(), code(), studywick()]
 
 let models: Fake[] = []
 let reply: (body: any) => unknown = () => ({})
@@ -77,7 +84,7 @@ describe('doctor', () => {
     models = []
     const r = await diagnose(opts({ host: 'http://127.0.0.1:1' }))
     expect(r.code).toBe(1)
-    expect(status(r.lines)).toMatchObject({ Endpoint: 'no', verse: 'no', coda: 'no' })
+    expect(status(r.lines)).toMatchObject({ Endpoint: 'no', chat: 'no', code: 'no', studywick: 'no' })
     expect(text(r.lines, 'Endpoint')).toContain('docker desktop enable model-runner --tcp=12434')
   })
 
@@ -87,59 +94,62 @@ describe('doctor', () => {
     expect(status(r.lines)['llama.cpp']).toBe('pending')
   })
 
-  test('both models built as the registry says: every line ok, exit 0', async () => {
-    models = [field(), trace()]
+  test('every model built as the registry says: every line ok, exit 0', async () => {
+    models = all()
     const r = await diagnose(opts())
     expect(r.lines.filter((l) => l.status !== 'ok')).toEqual([])
     expect(r.code).toBe(0)
     expect(text(r.lines, 'llama.cpp')).toContain('gemma4 and qwen4exp')
-    expect(text(r.lines, 'Memory')).toContain('installed models take 172.')
+    expect(text(r.lines, 'Memory')).toContain('installed models take 233.9 GB')
   })
 
   test('a missing model is pending, names the runbook, and is never swapped', async () => {
-    models = [trace(), { id: 'sha256:ccc3', tags: ['huggingface.co/unsloth/qwen3.5-9b-gguf:Q4_K_M'], config: { format: 'gguf', size: '5.28GiB' } }]
+    models = [code(), { id: 'sha256:ccc3', tags: ['huggingface.co/unsloth/qwen3.5-9b-gguf:Q4_K_M'], config: { format: 'gguf', size: '5.28GiB' } }]
     const r = await diagnose(opts())
     expect(r.code).toBe(1)
-    expect(status(r.lines).verse).toBe('pending')
-    expect(text(r.lines, 'verse')).toContain('models/SERVING.md')
+    expect(status(r.lines).chat).toBe('pending')
+    expect(status(r.lines).studywick).toBe('pending')
+    expect(text(r.lines, 'chat')).toContain('models/SERVING.md')
     expect(r.lines.some((l) => l.text.includes('qwen3.5'))).toBe(false)
   })
 
   test('an installed legacy hyperal- model is named, not used in its place', async () => {
-    models = [field(), { ...trace(), id: 'sha256:ddd4', tags: ['hyperal-titan-1.0:135b'] }]
+    models = [chat(), { ...code(), id: 'sha256:ddd4', tags: ['hyperal-titan-1.0:135b'] }, studywick()]
     const r = await diagnose(opts())
-    expect(status(r.lines).coda).toBe('pending')
-    expect(text(r.lines, 'coda')).toContain('hyperal-titan-1.0:135b is installed and still works by that name')
+    expect(status(r.lines).code).toBe('pending')
+    expect(text(r.lines, 'code')).toContain('hyperal-titan-1.0:135b is installed and still works by that name')
+    models = [{ ...chat(), id: 'sha256:fff6', tags: ['asterow-field:31b-bf16'] }, code(), studywick()]
+    expect(text((await diagnose(opts())).lines, 'chat')).toContain('asterow-field:31b-bf16 is installed and still works by that name')
   })
 
   test('no projector means image input is blocked, with the missing piece named', async () => {
-    models = [field({}, false), trace()]
+    models = [chat({}, false), code(), studywick()]
     const r = await diagnose(opts())
-    expect(status(r.lines)['verse vision']).toBe('no')
-    expect(text(r.lines, 'verse vision')).toContain('mmproj')
+    expect(status(r.lines)['chat vision']).toBe('no')
+    expect(text(r.lines, 'chat vision')).toContain('mmproj')
   })
 
   test('a model with no baked context or the wrong precision fails with the fix', async () => {
-    models = [field({ context_size: undefined }), trace({ quantization: 'Q8_0' })]
+    models = [chat({ context_size: undefined }), code({ quantization: 'Q8_0' })]
     const r = await diagnose(opts())
-    expect(text(r.lines, 'verse')).toContain('docker model package --from asterow-field:31b-bf16 --context-size 16384')
-    expect(text(r.lines, 'coda')).toContain('not BF16')
+    expect(text(r.lines, 'chat')).toContain('docker model package --from asterow-chat:31b-bf16 --context-size 16384')
+    expect(text(r.lines, 'code')).toContain('not BF16')
   })
 
   test('a chat template without tools fails the tools line', async () => {
-    models = [field(), trace({ gguf: { 'tokenizer.chat_template': '{{ messages }}' } })]
+    models = [chat(), code({ gguf: { 'tokenizer.chat_template': '{{ messages }}' } })]
     const r = await diagnose(opts())
-    expect(status(r.lines)['coda tools']).toBe('no')
+    expect(status(r.lines)['code tools']).toBe('no')
   })
 
   test("an older Docker build that doesn't know qwen4exp says so", async () => {
-    models = [field(), trace()]
+    models = all()
     const r = await diagnose(opts({ libPath: oldLib }))
     expect(text(r.lines, 'llama.cpp')).toContain("doesn't know qwen4exp")
   })
 
   test('memory over the GPU limit says how to raise it', async () => {
-    models = [field(), trace()]
+    models = all()
     const r = await diagnose(opts({ totalMem: 192e9 }))
     expect(status(r.lines).Memory).toBe('no')
     expect(text(r.lines, 'Memory')).toContain('iogpu.wired_limit_mb')
@@ -149,39 +159,39 @@ describe('doctor', () => {
     models = []
     const r = await diagnose(opts({ freeDisk: 26.5e9 }))
     expect(status(r.lines).Disk).toBe('no')
-    expect(text(r.lines, 'Disk')).toContain('building Asterow Verse and Asterow Coda takes about 525.3 GB')
+    expect(text(r.lines, 'Disk')).toContain('building Asterow Chat, Asterow Code and Studywick takes about 713.1 GB')
     expect(text(r.lines, 'Disk')).toContain('Free up space first')
   })
 
   test('disk counts only the models still to build', async () => {
-    models = [field()]
+    models = [chat(), studywick()]
     expect(status((await diagnose(opts({ freeDisk: 300e9 }))).lines).Disk).toBe('no')
     const r = await diagnose(opts({ freeDisk: 400e9 }))
     expect(status(r.lines).Disk).toBe('ok')
-    expect(text(r.lines, 'Disk')).toContain('building Asterow Coda takes about 337.5 GB')
+    expect(text(r.lines, 'Disk')).toContain('building Asterow Code takes about 337.5 GB')
   })
 
-  test('disk with both models installed needs no build room', async () => {
-    models = [field(), trace()]
+  test('disk with every model installed needs no build room', async () => {
+    models = all()
     const r = await diagnose(opts({ freeDisk: 50e9 }))
     expect(status(r.lines).Disk).toBe('ok')
     expect(text(r.lines, 'Disk')).toContain('every model is installed')
   })
 
-  test('disk with Model Runner down assumes both models still need building', async () => {
+  test('disk with Model Runner down assumes every model still needs building', async () => {
     models = []
     const r = await diagnose(opts({ host: 'http://127.0.0.1:1', freeDisk: 500e9 }))
     expect(status(r.lines).Disk).toBe('no')
   })
 
   test('through a tunnel, memory, disk and llama.cpp wait for a run on the Studio', async () => {
-    models = [field(), trace()]
+    models = all()
     const r = await diagnose(opts({ local: false, totalMem: 16e9, freeDisk: 1e9 }))
-    expect(status(r.lines)).toMatchObject({ Endpoint: 'ok', verse: 'ok', coda: 'ok', 'llama.cpp': 'pending' })
+    expect(status(r.lines)).toMatchObject({ Endpoint: 'ok', chat: 'ok', code: 'ok', studywick: 'ok', 'llama.cpp': 'pending' })
     expect(r.lines.some((l) => l.name === 'Memory' || l.name === 'Disk')).toBe(false)
-    models = [field(), trace({ gguf: { 'tokenizer.chat_template': '{{ messages }}' } })]
+    models = [chat(), code({ gguf: { 'tokenizer.chat_template': '{{ messages }}' } }), studywick()]
     const far = await diagnose(opts({ local: false, store: mkdtempSync(join(dir, 'empty-')) }))
-    expect(status(far.lines)).toMatchObject({ 'verse tools': 'ok', 'coda tools': 'pending', 'coda vision': 'pending' })
+    expect(status(far.lines)).toMatchObject({ 'chat tools': 'ok', 'code tools': 'pending', 'code vision': 'pending' })
   })
 
   test('an endpoint counts as this Mac unless it is another host or an ssh tunnel', async () => {
@@ -198,7 +208,7 @@ describe('doctor', () => {
   })
 
   test('--live records algebra, image and tool-call results per model', async () => {
-    models = [field(), trace()]
+    models = all()
     const seen: string[] = []
     reply = (body) => {
       seen.push(body.model)
@@ -209,16 +219,16 @@ describe('doctor', () => {
     }
     const r = await diagnose(opts({ live: true }))
     expect(r.code).toBe(0)
-    expect(new Set(seen)).toEqual(new Set(['asterow-field:31b-bf16', 'asterow-trace:35b-a3b-bf16']))
-    expect(Object.keys((r.results as any).models)).toEqual(['verse', 'coda'])
-    expect((r.results as any).models.coda.probes.map((p: any) => p.check)).toEqual(['algebra', 'image', 'tool call'])
+    expect(new Set(seen)).toEqual(new Set(['asterow-chat:31b-bf16', 'asterow-code:35b-a3b-bf16', 'asterow-studywick:31b-bf16']))
+    expect(Object.keys((r.results as any).models)).toEqual(['chat', 'code', 'studywick'])
+    expect((r.results as any).models.code.probes.map((p: any) => p.check)).toEqual(['algebra', 'image', 'tool call'])
   })
 
   test('--live fails a tool call that comes back as plain text', async () => {
-    models = [field(), trace()]
+    models = all()
     reply = (body) => ({ choices: [{ message: { content: body.tools ? 'It is sunny in Paris.' : body.messages[0].content instanceof Array ? 'Ada Lovelace' : 'x = 5' } }] })
     const r = await diagnose(opts({ live: true }))
-    expect(status(r.lines)['coda tool call']).toBe('no')
-    expect(status(r.lines)['verse algebra']).toBe('ok')
+    expect(status(r.lines)['code tool call']).toBe('no')
+    expect(status(r.lines)['chat algebra']).toBe('ok')
   })
 })

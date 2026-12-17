@@ -2,7 +2,7 @@
 
 # Asterow Workbench
 
-Asterow Workbench is my terminal coding agent. I started it as Hyperal Code on 8 December 2026 and renamed it on 11 December, when the whole project became Asterow: Asterow Verse is my everyday model, Asterow Coda my coding model, and Workbench is the agent that drives Coda. (Verse and Coda were called Field and Trace until later that day.) You start it in a repository and describe a task. It reads the project, makes the change, runs the project's own check, and finishes with a report written from what actually happened, not from what the model says happened. It is built for models you run yourself, including a 9B model on a 16 GB Mac.
+Asterow Workbench is my terminal coding agent. I started it as Hyperal Code on 8 December 2026 and renamed it on 11 December, when the whole project became Asterow: Asterow Chat is my everyday model, Asterow Code my coding model, Studywick 1.0 my model for students, and Workbench is the agent that drives Asterow Code. (Chat and Code were called Field and Trace, then Verse and Coda, until 16 December.) You start it in a repository and describe a task. It reads the project, makes the change, runs the project's own check, and finishes with a report written from what actually happened, not from what the model says happened. It is built for models you run yourself, including a 9B model on a 16 GB Mac.
 
 Claude Code wrote most of this code under my direction. I set what it had to do, reviewed it, and decided where it stopped.
 
@@ -10,7 +10,7 @@ Claude Code wrote most of this code under my direction. I set what it had to do,
 
 - [Bun](https://bun.sh) 1.4 or newer
 - Git
-- [Docker Desktop](https://www.docker.com/products/docker-desktop/) with Model Runner turned on and reachable (`docker desktop enable model-runner --tcp=12434`), and a model that can call tools. Workbench runs Asterow Coda unless you name another model: [`models/asterow.json`](../models/asterow.json) maps the aliases `coda` and `verse` to their exact Model Runner IDs, and older names such as `trace`, `field`, `titan` and `hyperal-titan-1.0:135b` still lead to the same installed models. Any installed model named `asterow-<name>-<number>`, such as `asterow-fast-1.0`, counts as one of Asterow's and is told its name. All real inference is meant to run on my Mac Studio, so `MODEL_RUNNER_HOST` points Workbench at it; for a model on another machine the local memory check is skipped. Nothing is ever swapped in: if Coda isn't installed, Workbench says so, names any Asterow models that are, and points to `asterow doctor`. Until the Studio arrives I test with a 9B model named on the command line (`--model hf.co/unsloth/Qwen3.5-9B-GGUF:Q4_K_M`). Before every request it checks the model's context size and keep-alive in Model Runner and sets them when they differ.
+- [Docker Desktop](https://www.docker.com/products/docker-desktop/) with Model Runner turned on and reachable (`docker desktop enable model-runner --tcp=12434`), and a model that can call tools. Workbench runs Asterow Code unless you name another model: [`models/asterow.json`](../models/asterow.json) maps the aliases `code`, `chat` and `studywick` to their exact Model Runner IDs, and older names such as `coda`, `verse`, `trace`, `field`, `titan` and `hyperal-titan-1.0:135b` still lead to the same installed models. Any installed model named `asterow-<name>-<number>`, such as `asterow-fast-1.0`, counts as one of Asterow's and is told its name. All real inference is meant to run on my Mac Studio, so `MODEL_RUNNER_HOST` points Workbench at it; for a model on another machine the local memory check is skipped. Nothing is ever swapped in: if Asterow Code isn't installed, Workbench says so, names any Asterow models that are, and points to `asterow doctor`. Until the Studio arrives I test with a 9B model named on the command line (`--model hf.co/unsloth/Qwen3.5-9B-GGUF:Q4_K_M`). Before every request it checks the model's context size and keep-alive in Model Runner and sets them when they differ.
 - macOS to get the command sandbox. Other systems run commands without it.
 
 Nothing is installed to run it. `bun install` only fetches TypeScript and a terminal emulator the tests use. Web search, which is optional, needs Node 22 or newer and a one-time install of Brave's server ("Web search" below).
@@ -24,7 +24,7 @@ bin/asterow --version
 bin/asterow --help
 ```
 
-Check that the setup is ready with `bin/asterow doctor`. It prints one line each for Bun, Git, ripgrep, Docker Model Runner, the model this run would use, Verse, Coda and the sandbox; a model that isn't on the endpoint yet shows as pending. Then it checks web search: the Brave key (set or not, never its value), Brave's server, Node, and that the server starts and offers its tools, without sending a search. Those lines count against the doctor only with `--web-search`.
+Check that the setup is ready with `bin/asterow doctor`. It prints one line each for Bun, Git, ripgrep, Docker Model Runner, the model this run would use, each model in the registry (Chat, Code and Studywick) and the sandbox; a model that isn't on the endpoint yet shows as pending. Then it checks web search: the Brave key (set or not, never its value), Brave's server, Node, and that the server starts and offers its tools, without sending a search. Those lines count against the doctor only with `--web-search`.
 
 Then change into a project and start it. Link `bin/asterow` somewhere on your `PATH` to type `asterow` from any folder. `bin/hyperal` is the same program under its old name, and a `~/.hyperal` folder from before the rename is still used when there is no `~/.asterow`.
 
@@ -65,7 +65,7 @@ The mode decides what runs without asking: `ask` (default) asks before every edi
 | `--json` | print events as JSON lines (with `-p`) |
 | `-c`, `--continue` | continue this folder's newest session |
 | `-r`, `--resume [id]` | resume a session of this folder; with no id, pick one |
-| `--model <name>` | `coda` (the default), `verse`, or any Docker Model Runner model; `trace` and `field` still work |
+| `--model <name>` | `code` (the default), `chat`, `studywick`, or any Docker Model Runner model; `coda`, `verse`, `trace` and `field` still work |
 | `--mode <mode>` | `ask`, `edits`, `plan` or `auto` |
 | `--ctx <tokens>` | the context window to plan for (default 16384) |
 | `--max-steps <n>` | model replies allowed per turn (default 40) |

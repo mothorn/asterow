@@ -411,7 +411,7 @@ test('ISC-206: the footer shows the model, mode and context while idle, the time
   const session = await open({ steps: [{ reply: { chunks: ['Thinking it through.'], chunkDelayMs: 600, toolCalls: [{ name: 'read', arguments: { file_path: 'src/stats.ts' } }] } }, EDIT, say('Fine.')] })
   const { pty } = session
   const footer = () => pty.screen().filter((row) => row.trim() !== '').pop() ?? ''
-  expect(footer()).toMatch(/asterow-trace:35b-a3b-bf16 · ask/)
+  expect(footer()).toMatch(/asterow-code:35b-a3b-bf16 · ask/)
   await pty.send('go\r')
   await pty.waitFor(() => /working \d+ s · esc stops/.test(footer()), 5000, 'the busy footer')
   await card(session)

@@ -1,10 +1,10 @@
 # Training research: better ways to tune Asterow's models
 
-On 11 Dec 2026 the project became Asterow, and its two main models became Asterow Field (first called Spark) and Asterow Trace (first called Titan), renamed Asterow Verse and Asterow Coda later that day, each on an abliterated community copy of the same base ([`SERVING.md`](SERVING.md)). This page uses the new names. "The untouched base" below now means that community checkpoint.
+On 11 Dec 2026 the project became Asterow, and its two main models became Asterow Field (first called Spark) and Asterow Trace (first called Titan), renamed Asterow Verse and Asterow Coda later that day and Asterow Chat and Asterow Code on 16 Dec 2026, each on an abliterated community copy of the same base ([`SERVING.md`](SERVING.md)). On 16 Dec, Studywick 1.0 became the third main model, on Google's own Gemma 4 31B. This page uses the new names. "The untouched base" below means each model's starting checkpoint.
 
-I wrote this on 4 Dec 2026 (UTC), from sources I opened between 3 and 4 Dec 2026, to find better ways to tune my two test models: Asterow 1.0 Fast (fine-tuned from Granite 4.2 3B) and Asterow 1.0 (from Granite 4.2 8B), each with Granite Vision 5.0 eyes. I retired both later the same day (see the `v1.0` release) and dropped Kimi K3.1 Pro on Ollama Cloud (no Ollama credit, ever). The picks below that name Granite or Kimi are a record of that plan. The findings themselves are general, and the next section says how each one carries over to Verse and Coda. I'm keeping DoRA, so only its settings are in question.
+I wrote this on 4 Dec 2026 (UTC), from sources I opened between 3 and 4 Dec 2026, to find better ways to tune my two test models: Asterow 1.0 Fast (fine-tuned from Granite 4.2 3B) and Asterow 1.0 (from Granite 4.2 8B), each with Granite Vision 5.0 eyes. I retired both later the same day (see the `v1.0` release) and dropped Kimi K3.1 Pro on Ollama Cloud (no Ollama credit, ever). The picks below that name Granite or Kimi are a record of that plan. The findings themselves are general, and the next section says how each one carries over to Chat, Code and Studywick. I'm keeping DoRA, so only its settings are in question.
 
-## What carries over to Verse and Coda
+## What carries over to Chat, Code and Studywick
 
 I added this section on 8 Dec 2026. The item and section numbers point at the rest of this page.
 
@@ -13,8 +13,8 @@ I added this section on 8 Dec 2026. The item and section numbers point at the re
 - Distilling from a bigger model with the same tokenizer (item 1) doesn't carry over. Gemma 4 31B is the largest Gemma 4, and Qwen4 35B-A3B is the only open Qwen4, so neither base has a bigger sibling to learn from.
 - Rendered web screenshots with answers taken from the DOM (item 3) carry over as they are. Both new bases read images themselves, so the limit I worried about in Granite Vision's encoder no longer applies.
 - Reading the DOM before using pixels (item 4) was for a browser agent. Studywick v0 has no browser: it reads only what the student exports, so the item has no use yet.
-- A small RL stage with rewards a program can check (item 5) is a later experiment. For Coda the reward already exists: the hidden tests in NoCap Bench's runner.
-- For adapter settings (item 6), I'll test DoRA on all layers at a lower learning rate against my default of the last 16 layers. Coda's expert layers take LoRA instead, because DoRA doesn't support them in MLX yet (`README.md`, "Where they train").
+- A small RL stage with rewards a program can check (item 5) is a later experiment. For Asterow Code the reward already exists: the hidden tests in NoCap Bench's runner.
+- For adapter settings (item 6), I'll test DoRA on all layers at a lower learning rate against my default of the last 16 layers. Asterow Code's expert layers take LoRA instead, because DoRA doesn't support them in MLX yet (`README.md`, "Where they train").
 - Merging back a little of the original model (item 7) is still a cheap repair, since the tuned model and its base have the same shape.
 - Item 9 said a stronger base can beat more tuning. That is what I did on 5 Dec: the bases are now Gemma 4 31B and Qwen4 35B-A3B.
 - For facts that change, section 8 picks web search over training them in, and that still holds: a search tool feeds results in, and the model reasons over them.
@@ -60,7 +60,7 @@ Short answer: yes, but the form of borrowing matters more than the teacher's siz
 
 - For the 3B student (Fast), the teacher is Granite 4.2 8B in fp16 (~16 GB) on one T4, with the 3B student + DoRA on the other, using plain `DistillationTrainer` or GKD. This covers text tasks only: identity, facts, tone, translation, tool calls and math.
 - For the 8B student (1.0), the teacher is Granite 4.2 30B, which does not fit in fp16 next to the student on 32 GB. There are two workable routes. In route (a), the teacher runs at 4 bits on both T4s and the 8B student at 4 bits with DoRA, which is tight. Route (b) works in rounds: sample student answers in one session, score them with the 30B teacher (top-20 log-probs) in a second session, train on the stored scores in a third, and repeat 2-3 times. Route (b) is "on-policy in batches" rather than strictly on-policy, and its gap to the real thing is untested.
-- For forgetting in both models, I'd use self-distillation from the base model with the facts prompt in context (item 2). No second model is needed.
+- For forgetting in all three models, I'd use self-distillation from the base model with the facts prompt in context (item 2). No second model is needed.
 - For images, no same-tokenizer vision teacher is bigger than my own model, and Granite 4.2 30B has no eyes. So I'd keep response distillation or, better, use exact labels from rendered pages (item 3) with rejection sampling: sample the student several times per screenshot, keep the answers that match the DOM truth, and train on those. That gives on-policy data without a teacher.
 - Kimi K3.1 Pro on Ollama Cloud allows only response distillation. Ollama's API returns log-probs for tokens the model generates itself, never scores for my text, and the tokenizer differs anyway. Kimi would still be useful for writing hard prompts and checking answers, just not as a logit teacher.
 
@@ -175,7 +175,7 @@ Sources:
 Findings:
 - Kaggle's 2x T4 is free for 30 h/week. Unsloth has official Kaggle T4 notebooks for SFT, vision, GRPO (including Qwen2.5-VL 7B GRPO), DPO and ORPO, and a Granite 4.0-H notebook. Whether Unsloth's `FastVisionModel` loads my custom Granite 4.2 + Granite Vision 5.0 merge is unverified, so plain TRL + PEFT (what the Granite release's Google Cloud code used) is the safe path. TRL has `DistillationTrainer`, GKD, GOLD and an `AsyncDistillationTrainer` that scores against a teacher over HTTP. T4s lack bf16, so I expect fp16 issues.
 - On this Mac (MLX), `mlx_lm.lora` supports LoRA, DoRA and full tuning, QLoRA on quantized models, and `--mask-prompt`. The community `mlx-lm-lora` package adds DPO, ORPO, GRPO, DAPO, online DPO and quantization-aware training on MLX. I found no on-policy distillation trainer for MLX, and the 16 GB limit rules out a teacher plus student here anyway.
-- The Granite pair shipped at Q4_K_M, so quantization loss mattered. Verse and Coda run at BF16, which leaves this for any smaller copy I make later. Unsloth's QAT recovered up to ~67-70% of 4-bit loss on Gemma 3 (TorchAO format, not GGUF). For GGUF, an imatrix (calibration) quant from my own prompts is the nearest cheap equivalent, which I haven't tested.
+- The Granite pair shipped at Q4_K_M, so quantization loss mattered. The three main models run at BF16, which leaves this for any smaller copy I make later. Unsloth's QAT recovered up to ~67-70% of 4-bit loss on Gemma 3 (TorchAO format, not GGUF). For GGUF, an imatrix (calibration) quant from my own prompts is the nearest cheap equivalent, which I haven't tested.
 - Unsloth claims 3x faster training with 30% less memory (Dec 2025 post). That is a vendor claim, and I didn't check it.
 
 Sources:
@@ -191,7 +191,7 @@ Sources:
 The cheapest sound way to tell whether a run got better:
 1. Freeze a held-out set of 100-200 prompts written from Asterow's spec, about 10 per promise, none of them used in training. Add 50 general prompts (instruction following, translation, simple math) as a forgetting check.
 2. Make every check binary and machine-scored where possible: regex or exact match for names, numbers, JSON tool calls and headline text. Binary checks are faster and more consistent than 1-5 ratings (Hamel Husain).
-3. Run the old and new model on the same prompts, greedy, at the precision users get (BF16 for Verse and Coda). Count the prompts that flipped from fail to pass and from pass to fail. Call it better only if the gains outnumber the losses by several flips; with 22 checks, one flip is noise.
+3. Run the old and new model on the same prompts, greedy, at the precision users get (BF16 for the main models). Count the prompts that flipped from fail to pass and from pass to fail. Call it better only if the gains outnumber the losses by several flips; with 24 checks, one flip is noise.
 4. Read the failures before changing anything (error analysis), and add new failure types to the set, but never put the exact test items into the training data.
 5. Use LLM judges only for tone, and only after checking them against 30-50 of my own labels. Local 7-8B judges were 92-97% self-consistent yet correlated only 0.28-0.34 with humans, and a 541,000-judgment study found high test-retest reliability alongside strong position bias.
 
@@ -201,7 +201,7 @@ Sources:
 - Reliability without Validity. arXiv 2606.19544, Jun 2026, revised Nov 2026. https://arxiv.org/abs/2606.19544
 - Google Scholar search "LLM-as-a-judge bias reliability evaluation", 2025+ filter, opened 3 Dec 2026.
 
-## 8. Verse (Gemma 4 31B, dense) and Coda (Qwen4 35B-A3B, MoE): continued pretraining on fresh web data vs search at answer time
+## 8. Chat and Studywick (Gemma 4 31B, dense) and Code (Qwen4 35B-A3B, MoE): continued pretraining on fresh web data vs search at answer time
 
 Short answer: to keep facts current, I'll give the big pair web search or retrieval. Continued pretraining (CPT) on FineWeb-style data costs a lot, teaches facts slowly and unreliably, causes forgetting, and goes stale again. I'll use training only for stable things: Asterow's identity, voice, tool-call format, and a small set of facts that never change.
 
@@ -213,9 +213,9 @@ Findings:
 - In Thinking Machines' forgetting test, training Qwen3-8B on internal documents dropped IF-eval from 85 to 79 even with 30% chat data mixed in; on-policy distillation from the earlier model brought it back to 83 while keeping the knowledge. Any CPT on the big pair would need that repair step too. Medium-strong evidence.
 - Facts drift. A 2026 benchmark of real, time-stamped events found that both vanilla RAG and learning-based updates struggle as facts keep changing (forgetting, temporal inconsistency), and its fix was time-aware retrieval with no training. Medium evidence. Retrieval needs good dates and ranking, while training needs re-running every time the world moves.
 - CPT can still pay. A practitioner who CPT-trained Qwen 3.5 4B on a fictional subway map reported 2-3x faster answers than putting the map in the prompt, and then added RAG for changing data (closures, events). Weak evidence (one blog, tiny model). The pattern that fits Asterow is to train the stable core and retrieve the changing part.
-- For cost, my own estimate (not from a source) is that training compute is about 6 x active parameters x tokens. Verse's Gemma 4 31B is dense, so all 31.3B parameters are active: one billion tokens is about 1.9e20 FLOPs, roughly 240-380 GPU hours on RTX PRO 6000-class cards at realistic utilization. Coda's Qwen4 35B-A3B activates about 3B per token, so the same billion tokens is about 1.8e19 FLOPs, roughly 20-40 GPU hours. (The 131b and 135b in their names are product labels, base size + 100.) Memory still scales with the total size, and LoRA/DoRA cuts memory but not much compute (Thinking Machines put a LoRA pass at about two thirds of a full pass). The forgetting repair comes on top. Retrieval costs longer prompts at answer time and a search backend, and a tool that reads a page already has its text in hand.
+- For cost, my own estimate (not from a source) is that training compute is about 6 x active parameters x tokens. Gemma 4 31B, under Chat and Studywick, is dense, so all 31.3B parameters are active: one billion tokens is about 1.9e20 FLOPs, roughly 240-380 GPU hours on RTX PRO 6000-class cards at realistic utilization. Asterow Code's Qwen4 35B-A3B activates about 3B per token, so the same billion tokens is about 1.8e19 FLOPs, roughly 20-40 GPU hours. (The 131b and 135b in their names are product labels, base size + 100.) Memory still scales with the total size, and LoRA/DoRA cuts memory but not much compute (Thinking Machines put a LoRA pass at about two thirds of a full pass). The forgetting repair comes on top. Retrieval costs longer prompts at answer time and a search backend, and a tool that reads a page already has its text in hand.
 
-My recommendation for Verse and Coda:
+My recommendation for the main models:
 1. Ship them with search and page-reading tools, and train them to use those tools well (tool-call data and the RL ideas in section 2).
 2. Teach identity, voice and Asterow's facts with the same small SFT plus on-policy self-distillation I had planned for the Granite pair before retiring it, rather than CPT.
 3. If a fixed body of knowledge must live in the weights (for example my own project docs), use many paraphrased QA versions of it instead of raw text, and follow with on-policy distillation from the untouched base to repair forgetting.

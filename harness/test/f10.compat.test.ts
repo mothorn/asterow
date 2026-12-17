@@ -177,7 +177,7 @@ test('ISC-208: with stdout and stderr redirected to files, -p keeps the 0.1 cont
 
 // ---------- ISC-209 to ISC-211: Asterow's models ----------
 
-test('ISC-209: --model verse and --model coda, and the older field, trace, spark and titan, run the same installed IDs, the default is coda, and a missing one is an error naming asterow doctor', async () => {
+test('ISC-209: --model code, chat and studywick, and the older coda, verse, trace, field, titan and spark, run the same installed IDs, the default is code, and a missing one is an error naming asterow doctor', async () => {
   const home = folder('home')
   const repo = folder('repo')
   buildSampleRepo(repo)
@@ -187,18 +187,18 @@ test('ISC-209: --model verse and --model coda, and the older field, trace, spark
     writeFileSync(path, JSON.stringify({ steps: [{ reply: { text: 'Hi.' } }, { reply: { text: 'Hi.' } }], models: models(names) }))
     return path
   }
-  const both = script(['asterow-field:31b-bf16', 'asterow-trace:35b-a3b-bf16', 'hf.co/unsloth/Qwen3.5-9B-GGUF:Q4_K_M'])
-  const pairs = [['verse', 'asterow-field:31b-bf16'], ['field', 'asterow-field:31b-bf16'], ['spark', 'asterow-field:31b-bf16'], ['coda', 'asterow-trace:35b-a3b-bf16'], ['trace', 'asterow-trace:35b-a3b-bf16'], ['titan', 'asterow-trace:35b-a3b-bf16']] as const
+  const both = script(['asterow-chat:31b-bf16', 'asterow-code:35b-a3b-bf16', 'asterow-studywick:31b-bf16', 'hf.co/unsloth/Qwen3.5-9B-GGUF:Q4_K_M'])
+  const pairs = [['chat', 'asterow-chat:31b-bf16'], ['verse', 'asterow-chat:31b-bf16'], ['field', 'asterow-chat:31b-bf16'], ['spark', 'asterow-chat:31b-bf16'], ['code', 'asterow-code:35b-a3b-bf16'], ['coda', 'asterow-code:35b-a3b-bf16'], ['trace', 'asterow-code:35b-a3b-bf16'], ['titan', 'asterow-code:35b-a3b-bf16'], ['studywick', 'asterow-studywick:31b-bf16']] as const
   for (const [flag, id] of pairs) {
     const result = await run(BIN, ['-p', 'hello', '--json', '--no-sandbox', '--model', flag], repo, { ASTEROW_HOME: home, ASTEROW_FIXTURE: both })
     expect(result.code).toBe(0)
     expect(JSON.parse(result.stdout.split('\n')[0]!)).toMatchObject({ type: 'start', model: id })
   }
   const fallback = await run(BIN, ['-p', 'hello', '--json', '--no-sandbox'], repo, { ASTEROW_HOME: home, ASTEROW_FIXTURE: both })
-  expect(JSON.parse(fallback.stdout.split('\n')[0]!).model).toBe('asterow-trace:35b-a3b-bf16')
+  expect(JSON.parse(fallback.stdout.split('\n')[0]!).model).toBe('asterow-code:35b-a3b-bf16')
   const missing = await run(BIN, ['-p', 'hello', '--no-sandbox'], repo, { ASTEROW_HOME: home, ASTEROW_FIXTURE: script(['hf.co/unsloth/Qwen3.5-9B-GGUF:Q4_K_M']) })
   expect(missing.code).toBe(1)
-  expect(missing.stderr).toContain('Asterow Coda (asterow-trace:35b-a3b-bf16)')
+  expect(missing.stderr).toContain('Asterow Code (asterow-code:35b-a3b-bf16)')
   expect(missing.stderr).toContain('asterow doctor')
   expect(missing.stdout).toBe('')
 })
@@ -213,17 +213,18 @@ test('ISC-210: the memory check is only for a model on this machine: a Mac Studi
   expect(wire).toMatch(/isLocalHost\(config\.modelHost\)\) checkModelFits/)
 })
 
-test('ISC-211: asterow doctor prints a line for Verse and for Coda: what each maps to, tools and images, or pending when not installed', async () => {
+test('ISC-211: asterow doctor prints a line for each registry model, Chat, Code and Studywick: what each maps to, tools and images, or pending when not installed', async () => {
   const home = folder('home')
   const repo = folder('repo')
   buildSampleRepo(repo)
   const path = join(folder('fixture'), 'fixture.json')
-  writeFileSync(path, JSON.stringify({ steps: [], models: [{ name: 'asterow-trace:35b-a3b-bf16', sizeBytes: 1e9, parameterSize: '' }] }))
+  writeFileSync(path, JSON.stringify({ steps: [], models: [{ name: 'asterow-code:35b-a3b-bf16', sizeBytes: 1e9, parameterSize: '' }] }))
   const result = await run(BIN, ['doctor', '--no-sandbox'], repo, { ASTEROW_HOME: home, ASTEROW_FIXTURE: path })
   const lines = result.stdout.trim().split('\n')
-  expect(lines.find((line) => line.slice(4, 13).trim() === 'Verse')).toBe("--  Verse     pending: asterow-field:31b-bf16 isn't installed at http://127.0.0.1:12434")
-  expect(lines.find((line) => line.slice(4, 13).trim() === 'Coda')).toMatch(/^ok  Coda\s+asterow-trace:35b-a3b-bf16, can call tools, reads images$/)
-  expect(lines.find((line) => line.slice(4, 13).trim() === 'Model')).toContain('asterow-trace:35b-a3b-bf16 (Asterow Coda)')
+  expect(lines.find((line) => line.slice(4, 13).trim() === 'Chat')).toBe("--  Chat      pending: asterow-chat:31b-bf16 isn't installed at http://127.0.0.1:12434")
+  expect(lines.find((line) => line.slice(4, 13).trim() === 'Code')).toMatch(/^ok  Code\s+asterow-code:35b-a3b-bf16, can call tools, reads images$/)
+  expect(lines.find((line) => line.slice(4, 13).trim() === 'Studywick')).toBe("--  Studywick pending: asterow-studywick:31b-bf16 isn't installed at http://127.0.0.1:12434")
+  expect(lines.find((line) => line.slice(4, 13).trim() === 'Model')).toContain('asterow-code:35b-a3b-bf16 (Asterow Code)')
   expect(result.code).toBe(0)
 })
 

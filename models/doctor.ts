@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 // Asterow's host check for the Mac Studio: one line per check (ok, no or pending), exit 1 unless every line is ok.
-//   bun models/doctor.ts          the endpoint, Docker's llama.cpp, memory, disk, and verse and coda as models/asterow.json maps them
+//   bun models/doctor.ts          the endpoint, Docker's llama.cpp, memory, disk, and each model as models/asterow.json maps it
 //   bun models/doctor.ts --live   also sends each model an algebra problem, an image and a tool call, and records the results
 // Without --live it loads no model. Through an ssh tunnel (SERVING.md, "Reaching the Studio from another Mac") it checks the
 // Studio's endpoint and models, and leaves memory, disk and Docker's llama.cpp to a run on the Studio itself.
@@ -43,6 +43,7 @@ export function normalizeHost(value: string | undefined, fallback: string): stri
 }
 
 const gb = (bytes: number) => `${(bytes / 1e9).toFixed(1)} GB`
+const and = (items: string[]) => (items.length < 3 ? items.join(' and ') : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`)
 
 function listeners(port: number): string {
   try {
@@ -219,7 +220,7 @@ export async function diagnose(o: Options): Promise<{ lines: Line[]; code: numbe
     const missing = archs.filter((a) => !lib.includes(`\0${a}\0`))
     lines.push(missing.length
       ? { status: 'no', name: 'llama.cpp', text: `Docker's llama.cpp doesn't know ${missing.join(' or ')}. Update Docker Desktop.` }
-      : { status: 'ok', name: 'llama.cpp', text: `Docker's llama.cpp knows ${archs.join(' and ')}` })
+      : { status: 'ok', name: 'llama.cpp', text: `Docker's llama.cpp knows ${and(archs)}` })
   }
 
   const records: [string, Model, Installed | null][] = []
@@ -246,7 +247,7 @@ export async function diagnose(o: Options): Promise<{ lines: Line[]; code: numbe
       const need = pending.reduce((sum, m) => sum + disk(m), 0)
       const free = `${gb(o.freeDisk)} free where Docker keeps models`
       if (!pending.length) lines.push({ status: 'ok', name: 'Disk', text: `${free}; every model is installed` })
-      else lines.push({ status: need <= o.freeDisk ? 'ok' : 'no', name: 'Disk', text: `${free}; building ${pending.map((m) => m.name).join(' and ')} takes about ${gb(need)} (source, GGUF build and Model Runner's copy of each, until SERVING.md step 7)${need <= o.freeDisk ? '' : '. Free up space first.'}` })
+      else lines.push({ status: need <= o.freeDisk ? 'ok' : 'no', name: 'Disk', text: `${free}; building ${and(pending.map((m) => m.name))} takes about ${gb(need)} (source, GGUF build and Model Runner's copy of each, until SERVING.md step 7)${need <= o.freeDisk ? '' : '. Free up space first.'}` })
     }
   }
 
