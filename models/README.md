@@ -94,9 +94,9 @@ On 7 Dec I checked for free that the two bases I had chosen then, Gemma 4 and Qw
 - Gemma 4 trains with DoRA through mlx-lm, the way `../lazy-train/` does it (last 16 layers, rank 16, scale 4), and the saved adapter reloads to exactly the same output.
 - Qwen4 needs three changes. mlx-lm doesn't have `qwen4_moe`, so mlx-vlm builds and trains it. Neither library's DoRA supports the expert layers, so those get LoRA while the attention and other linear layers get DoRA. And mlx-vlm 0.8.3's sparse attention runs a Metal kernel with no gradient, so training uses a dense masked path that gives the same output within BF16 rounding. With those, the loss falls, every expert adapter moves, and the adapter reloads exactly.
 
-Google Cloud is the only paid route I'd use, and only once it has billing. Studywick 0.0, a smaller first prototype of Studywick, is the first run planned there, on IBM's Granite 4.2 8B, the same family as Asterow Chat's base ([why](../docs/DECISIONS.md)). It isn't trained yet. There the models train with PyTorch or JAX: I decided on 1 Dec that my MLX rule doesn't apply off Apple chips.
+Google Cloud is the only paid route I'd use, and only once it has billing. Studywick 0.0, a smaller first prototype of Studywick, is the first run planned there, on IBM's Granite 4.2 8B, the same family as Asterow Chat's base ([why](../docs/DECISIONS.md)). It isn't trained yet. Its base is pinned at `ibm-granite/granite-4.2-8b` revision `a704214` (Apache 2.0, 8.79B parameters, a 17.6 GB BF16 download; text only, so it needs no vision projector; read from the Hugging Face API on 17 Dec 2026). The repository ships one Python file, `granite_thinking_parser.py`, which I leave out of the download, as with Code. By my estimate the BF16 weights, a rank-16 LoRA with its optimizer state and checkpointed activations for 1,200-token examples take about 20 to 25 GB, so one A100 40 GB holds the run. Once trained, it is merged into the BF16 weights, converted to GGUF and shrunk to 4 bits (Q4_K_M, about 5.3 GB, the size of IBM's own build in `ibm-granite/granite-4.2-8b-GGUF`), so it runs on my Mac mini through Docker Model Runner at 16,384 tokens, under the mini's 11 GB limit; its full 131,072-token window would need about 21 GB of cache by my estimate. IBM's 4-bit build of the base ran that way on the mini on 17 Dec, with thinking on and off. On Google Cloud the models train with PyTorch or JAX: I decided on 1 Dec that my MLX rule doesn't apply off Apple chips.
 - Chat gets DoRA on Granite 4.2 30B in BF16 (58.6 GB) and Studywick 1.0 on Gemma 4 31B (62.5 GB), both through PyTorch + PEFT, which load `granite` and `gemma4` today.
-- Asterow Code gets DoRA on Qwen4 35B-A3B in BF16 (114 GB), once a released Transformers version loads `qwen4_moe` (its config was written by 5.26.0.dev0). JAX on TPUs would need a port.
+- Asterow Code gets DoRA on Qwen4 35B-A3B in BF16 (114 GB) through PyTorch + PEFT. Transformers added `qwen4_moe` in the released 5.26.0 (4 Dec 2026; the config was written by 5.26.0.dev0), and 5.27.1 (11 Dec) was the newest on PyPI when I checked on 17 Dec, but whether PEFT's DoRA reaches its expert and Gated DeltaNet layers is still unchecked. JAX on TPUs would need a port.
 - The teacher is an open model on the same chips ("The teacher", above).
 
 Kaggle is free: 2× 16 GB T4 (no BF16), ~30 GB of RAM, 30 GPU hours a week, 12-hour sessions and a 20 GB output folder. Asterow 1.0 trained there on 3 Dec. It needed FP16 with loss scaling, the model split over both cards, and weights copied in one tensor at a time (the scripts are in `v1.0`). Granite 4.2 30B and Gemma 4 31B at 4 bits (about 16 to 17 GB each, the bases of Chat and Studywick) might fit a QLoRA run across both cards, with the adapter merged into the BF16 weights afterwards; Qwen4's (~29 GB) is tight. Both are untested.
@@ -114,13 +114,17 @@ TPU prices per chip-hour, from Google's price page on 2 Dec 2026:
 
 The smallest slices are v6e-1, which is 1 chip, and v5p-8, which is 4 chips ($16.80/h). v6e is in zones us-east5-a/b, us-east1-d and us-central1-b; v5p is in us-east5-a and us-central1-a.
 
-GPU VM prices per hour in us-central1, on 2 Dec 2026 (the Spot price changes daily):
+Compute Engine GPU VM prices per hour in us-central1 (Iowa, the region Google's page shows), re-read on 17 Dec 2026 (the Spot price changes daily):
 
 | VM | GPU | On demand | Flex-start | Spot |
 |---|---|---|---|---|
-| `g4-standard-48` | 1× RTX PRO 6000, 96 GB | $4.49993 | $2.25 | $1.73788 |
+| `g4-standard-48` | 1× RTX PRO 6000, 96 GB | $4.49993 | $2.25 | $1.78458 |
 | `a2-ultragpu-1g` | 1× A100 80 GB | $5.06880 | $2.40 | $3.04113 |
+| `a2-highgpu-1g` | 1× A100 40 GB | $3.67339 | $2.00 | $2.20401 |
 | `g2-standard-8` | 1× L4, 24 GB | $0.85362 | none | $0.51083 |
+| `g2-standard-4` | 1× L4, 24 GB | $0.70683 | none | $0.42302 |
+
+Vertex AI custom training runs a job and shuts its machine down when the job ends. Its own price page (cloud.google.com/vertex-ai/pricing, us-central1, read 17 Dec 2026) lists `a2-highgpu-1g` at $4.42525 per hour for training, its A100 40 GB included. Its A100 80 GB and L4 machines are priced as a card ($3.92808 and $0.64405 per hour, the A100 80 GB plus a $0.58921 fee) on top of a machine. The same page's $4.22 and $5.78 rows for `a2-highgpu-1g` and `a2-ultragpu-1g`, and $0.81 for `g2-standard-4`, are for serving predictions, not training.
 
 Single-H100 VMs aren't on the price list. Other costs: Hyperdisk Balanced is $0.000109589 per GiB-hour (IOPS over 3,000 and throughput over 140 MBps cost extra), an external IP is $0.005/h, and Standard Tier internet egress is free for the first 200 GiB a month. Premium is the default, so I pick Standard. Studywick 0.0's estimate is in [Decisions](../docs/DECISIONS.md); I'll estimate the other models' runs once their training stacks are confirmed.
 
@@ -129,9 +133,9 @@ As of 17 Dec 2026, nothing is set up for Studywick 0.0 on Google Cloud: no billi
 After the upgrade, the setup checklist is:
 1. Create a project for the run and link it to the billing account.
 2. Set a $50/month budget with alerts at 50, 90 and 100% (alerts only email; they don't stop spending).
-3. Turn on the Compute Engine and Cloud TPU APIs.
-4. Request quota, since new accounts start at 0: GPUs (all regions) at 1 and the RTX PRO 6000 quota in us-central1 at 1, regular and preemptible (`GPU_FAMILY:NVIDIA_RTX_PRO_6000`, `PREEMPTIBLE_NVIDIA_RTX_PRO_6000_GPUS`; Flex-start and Spot use preemptible), the A100 quota in us-central1 at 1, regular and preemptible, for Studywick 0.0, plus TPU v6e and v5p at 8 chips each in us-east5-a for the main models.
-5. Run `gcloud auth login` on my Mac (installed 2 Dec: `brew install --cask gcloud-cli`, 0.5 GB).
+3. Turn on the Vertex AI, Compute Engine and Cloud TPU APIs.
+4. Request quota, since new accounts start at 0: GPUs (all regions) at 1 and the RTX PRO 6000 quota in us-central1 at 1, regular and preemptible (`GPU_FAMILY:NVIDIA_RTX_PRO_6000`, `PREEMPTIBLE_NVIDIA_RTX_PRO_6000_GPUS`; Flex-start and Spot use preemptible), Vertex AI's custom-training A100 quota in us-central1 at 1 for Studywick 0.0, plus TPU v6e and v5p at 8 chips each in us-east5-a for the main models.
+5. Sign in with `gcloud auth login` on my Mac (done 17 Dec; gcloud was installed on 2 Dec with `brew install --cask gcloud-cli`, 0.5 GB).
 
 My fine-tuning lessons are in `../training/KARPATHY-LESSONS.md`.
 
