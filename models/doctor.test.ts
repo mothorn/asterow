@@ -9,8 +9,8 @@ const registry: Registry = JSON.parse(readFileSync(join(REPO, 'models/asterow.js
 const dir = mkdtempSync(join(tmpdir(), 'asterow-doctor-'))
 const lib = join(dir, 'libllama.dylib')
 const oldLib = join(dir, 'old.dylib')
-writeFileSync(lib, '\0llama\0gemma4\0qwen4exp\0qwen35moe\0')
-writeFileSync(oldLib, '\0llama\0gemma4\0qwen35moe\0')
+writeFileSync(lib, '\0llama\0gemma4\0qwen4exp\0qwen35moe\0granite\0')
+writeFileSync(oldLib, '\0llama\0gemma4\0qwen35moe\0granite\0')
 
 const TOOLS = '{% if tools %}<tools>{{ tools }}</tools>{% endif %}'
 type Fake = { id: string; tags: string[]; config: Record<string, unknown>; mmproj?: boolean }
@@ -28,8 +28,8 @@ const code = (over: Partial<Fake['config']> = {}, mmproj = true): Fake => ({
 })
 const studywick = (over: Partial<Fake['config']> = {}, mmproj = true): Fake => ({
   id: 'sha256:eee5',
-  tags: ['asterow-studywick:31b-bf16'],
-  config: { format: 'gguf', architecture: 'gemma4', quantization: 'BF16', size: '61.41GB', context_size: 16384, gguf: { 'tokenizer.chat_template': TOOLS }, ...over },
+  tags: ['asterow-studywick:30b-bf16'],
+  config: { format: 'gguf', architecture: 'granite', quantization: 'BF16', size: '58.55GB', context_size: 16384, gguf: { 'tokenizer.chat_template': TOOLS }, ...over },
   mmproj,
 })
 const all = () => [chat(), code(), studywick()]
@@ -99,8 +99,8 @@ describe('doctor', () => {
     const r = await diagnose(opts())
     expect(r.lines.filter((l) => l.status !== 'ok')).toEqual([])
     expect(r.code).toBe(0)
-    expect(text(r.lines, 'llama.cpp')).toContain('gemma4 and qwen4exp')
-    expect(text(r.lines, 'Memory')).toContain('installed models take 233.9 GB')
+    expect(text(r.lines, 'llama.cpp')).toContain('gemma4, qwen4exp and granite')
+    expect(text(r.lines, 'Memory')).toContain('installed models take 231.0 GB')
   })
 
   test('a missing model is pending, names the runbook, and is never swapped', async () => {
@@ -159,7 +159,7 @@ describe('doctor', () => {
     models = []
     const r = await diagnose(opts({ freeDisk: 26.5e9 }))
     expect(status(r.lines).Disk).toBe('no')
-    expect(text(r.lines, 'Disk')).toContain('building Asterow Chat, Asterow Code and Studywick takes about 713.1 GB')
+    expect(text(r.lines, 'Disk')).toContain('building Asterow Chat, Asterow Code and Studywick takes about 701.1 GB')
     expect(text(r.lines, 'Disk')).toContain('Free up space first')
   })
 
@@ -219,7 +219,7 @@ describe('doctor', () => {
     }
     const r = await diagnose(opts({ live: true }))
     expect(r.code).toBe(0)
-    expect(new Set(seen)).toEqual(new Set(['asterow-chat:31b-bf16', 'asterow-code:35b-a3b-bf16', 'asterow-studywick:31b-bf16']))
+    expect(new Set(seen)).toEqual(new Set(['asterow-chat:31b-bf16', 'asterow-code:35b-a3b-bf16', 'asterow-studywick:30b-bf16']))
     expect(Object.keys((r.results as any).models)).toEqual(['chat', 'code', 'studywick'])
     expect((r.results as any).models.code.probes.map((p: any) => p.check)).toEqual(['algebra', 'image', 'tool call'])
   })

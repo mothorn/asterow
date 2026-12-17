@@ -117,7 +117,7 @@ test('ISC-128: aliases, older aliases and listed IDs all resolve through the reg
 
 test('ISC-128: without a registry, an installed asterow-<name>-<number> or hyperal- model is chosen, the coding one first, and nothing else', () => {
   expect(chooseModel({ requested: null, registry: null, installed: [model(STAND_IN), model('hyperal-spark-1.0:131b'), model('hyperal-titan-1.0:135b')] }).name).toBe('hyperal-titan-1.0:135b')
-  expect(chooseModel({ requested: null, registry: null, installed: [model('asterow-chat-1.0:131b'), model('asterow-code-1.0:135b'), model('asterow-studywick-1.0:131b')] }).name).toBe('asterow-code-1.0:135b')
+  expect(chooseModel({ requested: null, registry: null, installed: [model('asterow-chat-1.0:131b'), model('asterow-code-1.0:135b'), model('asterow-studywick-1.0:130b')] }).name).toBe('asterow-code-1.0:135b')
   expect(chooseModel({ requested: null, registry: null, installed: [model('asterow-verse-1.0:131b'), model('asterow-coda-1.0:135b')] }).name).toBe('asterow-coda-1.0:135b')
   expect(chooseModel({ requested: null, registry: null, installed: [model('asterow-fast-1.0')] }).name).toBe('asterow-fast-1.0')
   expect(() => chooseModel({ requested: null, registry: null, installed: [model('asterow-chat:31b-bf16')] })).toThrow()
@@ -135,14 +135,14 @@ test('the registry beside the harness maps chat, code and studywick, and the old
   const studywick = lookup(registry, 'studywick', canonical)!
   expect(code.runtimeId).toBe('asterow-code:35b-a3b-bf16')
   expect(chat.runtimeId).toBe('asterow-chat:31b-bf16')
-  expect(studywick.runtimeId).toBe('asterow-studywick:31b-bf16')
-  expect(studywick.trainedId).toBe('asterow-studywick-1.0:131b')
+  expect(studywick.runtimeId).toBe('asterow-studywick:30b-bf16')
+  expect(studywick.trainedId).toBe('asterow-studywick-1.0:130b')
   for (const name of ['coda', 'trace', 'titan', 'asterow-trace:35b-a3b-bf16', 'asterow-trace-1.0:135b', 'hyperal-titan-1.0:135b', 'asterow-coda-1.0:135b', 'asterow-code-1.0:135b']) expect(lookup(registry, name, canonical)?.alias).toBe('code')
   for (const name of ['verse', 'field', 'spark', 'asterow-field:31b-bf16', 'asterow-field-1.0:131b', 'hyperal-spark-1.0:131b', 'asterow-verse-1.0:131b', 'asterow-chat-1.0:131b']) expect(lookup(registry, name, canonical)?.alias).toBe('chat')
   expect(loadRegistry('/nowhere/asterow.json')).toBeNull()
   expect(modelLabel('asterow-code:35b-a3b-bf16', code)).toBe('Asterow Code')
   expect(modelLabel('asterow-chat:31b-bf16', chat)).toBe('Asterow Chat')
-  expect(modelLabel('asterow-studywick:31b-bf16', studywick)).toBe('Studywick')
+  expect(modelLabel('asterow-studywick:30b-bf16', studywick)).toBe('Studywick')
   expect(modelLabel('hyperal-spark-1.0:131b')).toBe('Hyperal Spark 1.0')
 })
 
@@ -194,7 +194,7 @@ test('modelLabel turns a hyperal- name into its display name and leaves any othe
 // ---------- ISC-220 and ISC-221: any asterow-<name>-<number> model is an Asterow model ----------
 
 test('ISC-220: a model named asterow-<name>-<number>, whatever its path or tag, counts as an Asterow model, is told its name and is not a stand-in; asterow-<name> alone is not', () => {
-  for (const name of ['asterow-fast-1.0', 'asterow-fast-1.0:latest', 'huggingface.co/mothorn/asterow-fast-1.0:Q8_0', 'ai/asterow-chat-1.0:131b', 'asterow-code-1.0:135b', 'asterow-studywick-1.0:131b', 'asterow-coda-1.0:135b', 'asterow-fast-mini-1.2.3']) {
+  for (const name of ['asterow-fast-1.0', 'asterow-fast-1.0:latest', 'huggingface.co/mothorn/asterow-fast-1.0:Q8_0', 'ai/asterow-chat-1.0:131b', 'asterow-code-1.0:135b', 'asterow-studywick-1.0:130b', 'asterow-coda-1.0:135b', 'asterow-fast-mini-1.2.3']) {
     expect(isAsterowName(name)).toBe(true)
     expect(own(name)).toBe(true)
   }

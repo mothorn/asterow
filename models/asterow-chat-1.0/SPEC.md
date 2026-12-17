@@ -19,7 +19,7 @@ The Mac Studio in BF16 (about 62.5 GB). It trains in MLX, and Docker Model Runne
 4. The build merges the DoRA into the BF16 weights, then makes a llama.cpp GGUF with its `--mmproj` (packaged for Docker Model Runner), safetensors for Hugging Face, and an MLX copy.
 
 ## Tests
-Chat takes the spec's tests (`../README.md`), an everyday set, image, screenshot and video tests, and [NoCap Bench](https://github.com/mothorn/nocap-bench). It must beat the untrained checkpoint it starts from, or it doesn't ship. Because that checkpoint no longer refuses anything, the tests also check that Chat refuses genuinely harmful requests and won't write a student's graded work.
+Chat takes the spec's tests (`../README.md`), an everyday set, image, screenshot and video tests, and [NoCap Bench](https://github.com/mothorn/nocap-bench). It must beat the untrained checkpoint it starts from, or it doesn't ship. Because that checkpoint no longer refuses anything, its tests will also check that Chat refuses genuinely harmful requests; `training/test.py` doesn't have that check yet.
 
 ## Cost
 On the Mac Studio it costs nothing; elsewhere it's GPU or TPU time, and I price every paid step first. The BF16 weights are about 62.5 GB before training state, so off the Studio a full-precision run needs a 96 GB card or two smaller ones. On Kaggle's free T4s, a 4-bit copy is ~17 GB (Google also publishes a QAT 4-bit version), so a QLoRA run might fit across both cards, with the adapter merged into the BF16 weights afterwards. That's untested.

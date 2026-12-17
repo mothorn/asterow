@@ -187,8 +187,8 @@ test('ISC-209: --model code, chat and studywick, and the older coda, verse, trac
     writeFileSync(path, JSON.stringify({ steps: [{ reply: { text: 'Hi.' } }, { reply: { text: 'Hi.' } }], models: models(names) }))
     return path
   }
-  const both = script(['asterow-chat:31b-bf16', 'asterow-code:35b-a3b-bf16', 'asterow-studywick:31b-bf16', 'hf.co/unsloth/Qwen3.5-9B-GGUF:Q4_K_M'])
-  const pairs = [['chat', 'asterow-chat:31b-bf16'], ['verse', 'asterow-chat:31b-bf16'], ['field', 'asterow-chat:31b-bf16'], ['spark', 'asterow-chat:31b-bf16'], ['code', 'asterow-code:35b-a3b-bf16'], ['coda', 'asterow-code:35b-a3b-bf16'], ['trace', 'asterow-code:35b-a3b-bf16'], ['titan', 'asterow-code:35b-a3b-bf16'], ['studywick', 'asterow-studywick:31b-bf16']] as const
+  const both = script(['asterow-chat:31b-bf16', 'asterow-code:35b-a3b-bf16', 'asterow-studywick:30b-bf16', 'hf.co/unsloth/Qwen3.5-9B-GGUF:Q4_K_M'])
+  const pairs = [['chat', 'asterow-chat:31b-bf16'], ['verse', 'asterow-chat:31b-bf16'], ['field', 'asterow-chat:31b-bf16'], ['spark', 'asterow-chat:31b-bf16'], ['code', 'asterow-code:35b-a3b-bf16'], ['coda', 'asterow-code:35b-a3b-bf16'], ['trace', 'asterow-code:35b-a3b-bf16'], ['titan', 'asterow-code:35b-a3b-bf16'], ['studywick', 'asterow-studywick:30b-bf16']] as const
   for (const [flag, id] of pairs) {
     const result = await run(BIN, ['-p', 'hello', '--json', '--no-sandbox', '--model', flag], repo, { ASTEROW_HOME: home, ASTEROW_FIXTURE: both })
     expect(result.code).toBe(0)
@@ -223,7 +223,7 @@ test('ISC-211: asterow doctor prints a line for each registry model, Chat, Code 
   const lines = result.stdout.trim().split('\n')
   expect(lines.find((line) => line.slice(4, 13).trim() === 'Chat')).toBe("--  Chat      pending: asterow-chat:31b-bf16 isn't installed at http://127.0.0.1:12434")
   expect(lines.find((line) => line.slice(4, 13).trim() === 'Code')).toMatch(/^ok  Code\s+asterow-code:35b-a3b-bf16, can call tools, reads images$/)
-  expect(lines.find((line) => line.slice(4, 13).trim() === 'Studywick')).toBe("--  Studywick pending: asterow-studywick:31b-bf16 isn't installed at http://127.0.0.1:12434")
+  expect(lines.find((line) => line.slice(4, 13).trim() === 'Studywick')).toBe("--  Studywick pending: asterow-studywick:30b-bf16 isn't installed at http://127.0.0.1:12434")
   expect(lines.find((line) => line.slice(4, 13).trim() === 'Model')).toContain('asterow-code:35b-a3b-bf16 (Asterow Code)')
   expect(result.code).toBe(0)
 })

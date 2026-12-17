@@ -1,5 +1,5 @@
 {
-  "about": "Asterow's model registry: what each alias runs, where it comes from, and what it must be able to do. Clients resolve aliases here; the Mac Studio's Docker Model Runner answers. artifact.sizeGB is the download (source, after the runbook's excludes, read from the Hugging Face API on 11 Dec 2026 for chat and code and 16 Dec 2026 for studywick) and the estimated BF16 GGUF and projector; the doctor's Disk line uses them. The names were verse and coda until 16 Dec 2026, and the older names stay in aliases and legacyIds. See SERVING.md.",
+  "about": "Asterow's model registry: what each alias runs, where it comes from, and what it must be able to do. Clients resolve aliases here; the Mac Studio's Docker Model Runner answers. artifact.sizeGB is the download (source, after the runbook's excludes, read from the Hugging Face API on 11 Dec 2026 for chat and code and 16 Dec 2026 for studywick (IBM Granite 4.2 30B)) and the estimated BF16 GGUF and projector; the doctor's Disk line uses them. The names were verse and coda until 16 Dec 2026, and the older names stay in aliases and legacyIds. See SERVING.md.",
   "endpoint": "http://127.0.0.1:12434",
   "endpointSetting": "MODEL_RUNNER_HOST",
   "contextSize": 16384,
@@ -101,36 +101,35 @@
     "studywick": {
       "name": "Studywick",
       "role": "the student model: plans a school week, explains, quizzes from the student's own notes, and never writes or submits graded work",
-      "runtimeId": "asterow-studywick:31b-bf16",
-      "trainedId": "asterow-studywick-1.0:131b",
+      "runtimeId": "asterow-studywick:30b-bf16",
+      "trainedId": "asterow-studywick-1.0:130b",
       "aliases": [],
       "legacyIds": [],
       "capabilities": [
         "text",
-        "tools",
-        "vision"
+        "tools"
       ],
-      "architecture": "gemma4",
+      "architecture": "granite",
       "upstream": {
-        "release": "google/gemma-4-31B-it",
-        "releaseRevision": "842da3794eaa0b77d5f08bae87a17459d91ff475",
-        "source": "google/gemma-4-31B-it",
-        "sourceRevision": "842da3794eaa0b77d5f08bae87a17459d91ff475",
-        "author": "Google DeepMind",
-        "baseModel": "google/gemma-4-31B-it",
+        "release": "ibm-granite/granite-4.2-30b",
+        "releaseRevision": "9e668ce1c538387ef24d3644e9b0606647762636",
+        "source": "ibm-granite/granite-4.2-30b",
+        "sourceRevision": "9e668ce1c538387ef24d3644e9b0606647762636",
+        "author": "IBM",
+        "baseModel": "ibm-granite/granite-4.2-30b",
         "license": "apache-2.0",
-        "method": "Google's instruction-tuned release, used as it is (not abliterated, so its safety training stays)",
-        "format": "safetensors, BF16, 31.27B parameters, 62.6 GB"
+        "method": "IBM's instruction-tuned release, used as it is (not abliterated, so its safety training stays)",
+        "format": "safetensors, BF16, 29.28B parameters, 58.6 GB"
       },
       "artifact": {
-        "format": "GGUF BF16, plus a BF16 mmproj (vision projector)",
-        "madeFrom": "source at sourceRevision",
-        "madeWith": "llama.cpp convert_hf_to_gguf.py --outtype bf16, then again with --mmproj",
-        "why": "one conversion path for every Asterow model: the pinned source, converted uncompressed, with its projector",
+        "format": "GGUF BF16, text only (no vision projector until Granite Vision 5.0's encoder is fitted)",
+        "madeFrom": "source at sourceRevision, without the repository's Python files",
+        "madeWith": "llama.cpp convert_hf_to_gguf.py --outtype bf16",
+        "why": "one conversion path for every Asterow model: the pinned source, converted uncompressed",
         "sizeGB": {
-          "source": 62.6,
-          "model": 61.4,
-          "projector": 1.2
+          "source": 58.6,
+          "model": 58.6,
+          "projector": 0
         }
       }
     }
