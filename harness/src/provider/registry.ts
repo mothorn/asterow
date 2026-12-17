@@ -13,7 +13,7 @@ export interface RegistryModel {
   aliases: string[]
   legacyIds: string[]
   capabilities: string[]
-  // The window this model runs at, when it isn't the registry's shared contextSize (Studywick's 131,072).
+  // The window this model runs at, when it isn't the registry's shared contextSize: each main model's full trained window.
   contextSize?: number | null
 }
 

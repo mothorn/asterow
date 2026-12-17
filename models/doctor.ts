@@ -139,6 +139,8 @@ function checkModel(o: Options, alias: string, m: Model, installed: Installed[])
       ? { status: 'no', name: alias, text: `${m.runtimeId}: ${problems.join('; ')}. ${problems.every((p) => p.includes('context')) ? fix : 'Rebuild it with models/SERVING.md.'}` }
       : { status: 'ok', name: alias, text: `${m.runtimeId}, ${arch}, BF16, ${size === null ? 'size unknown' : gb(size)}, ${context}-token context` },
   ]
+  const trained = Number(gguf[`${arch}.context_length`])
+  if (trained > 0 && trained !== window) lines.push({ status: 'no', name: `${alias} window`, text: `it was trained for ${trained} tokens and the registry runs it at ${window}. Every Asterow model runs at its full window: set its contextSize in models/asterow.json to ${trained}, then repackage it.` })
   const found = layers(o, record.id)
   if (m.capabilities.includes('tools')) {
     const can = /\btools\b/.test(template(o, record, found))

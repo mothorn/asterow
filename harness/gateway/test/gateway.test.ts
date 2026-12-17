@@ -4,7 +4,7 @@ import { connect } from 'node:net'
 import { join } from 'node:path'
 import { admin } from '../src/admin.ts'
 import { startEgress } from '../src/egress.ts'
-import { parseRoutes } from '../src/routes.ts'
+import { CHARS_PER_TOKEN, parseRoutes } from '../src/routes.ts'
 import { BRAVE_LEAK, chatBody, enroll, post, PROVIDER_KEY, readChat, startGateway, type TestGateway } from './fakes.ts'
 
 let gw: TestGateway | null = null
@@ -150,7 +150,7 @@ test('ISC-238: routes files with unknown keys, plain-http providers or impossibl
     (r: any) => (r.extra = 1),
     (r: any) => (r.providers.example.baseUrl = 'http://provider.example/v1'),
     (r: any) => (r.providers.example.baseUrl = 'https://user:pw@127.0.0.1/v1'),
-    (r: any) => (r.models.code.maxOutputTokens = 20000),
+    (r: any) => (r.models['qwen3.5-9b'].maxOutputTokens = 20000),
     (r: any) => (r.models.code.upstream = []),
     (r: any) => (r.models.chat.aliases = ['coda']),
     (r: any) => (r.search.tools = ['brave_image_search']),
@@ -162,6 +162,16 @@ test('ISC-238: routes files with unknown keys, plain-http providers or impossibl
     expect(() => parseRoutes(copy)).toThrow()
   }
 }, 60_000)
+
+test('ISC-250: the body limit carries every route window, Code at 1,048,576 tokens included, and a limit too small for one is refused', () => {
+  const example = JSON.parse(readFileSync(join(import.meta.dir, '..', 'config', 'routes.example.json'), 'utf8'))
+  const routes = parseRoutes(example)
+  expect(Object.fromEntries(routes.models.filter((m) => m.own).map((m) => [m.alias, m.contextTokens]))).toEqual({ code: 1_048_576, chat: 131_072, studywick: 262_144 })
+  for (const m of routes.models) expect(routes.limits.request.maxBodyBytes).toBeGreaterThanOrEqual(m.contextTokens * CHARS_PER_TOKEN)
+  const small = structuredClone(example)
+  small.limits.request.maxBodyBytes = 1_048_576
+  expect(() => parseRoutes(small)).toThrow("too small for models.code's 1048576-token window")
+})
 
 test('ISC-239: two users stream at the same time and each gets only their own reply, search results and usage', async () => {
   gw = startGateway()

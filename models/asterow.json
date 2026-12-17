@@ -1,5 +1,5 @@
 {
-  "about": "Asterow's model registry: what each alias runs, where it comes from, and what it must be able to do. Clients resolve aliases here; the Mac Studio's Docker Model Runner answers. artifact.sizeGB is the download (source, after the runbook's excludes, read from the Hugging Face API on 11 Dec 2026 for chat and code and 16 Dec 2026 for studywick (IBM Granite 4.2 30B)) and the estimated BF16 GGUF and projector; the doctor's Disk line uses them. A model's own contextSize, where it has one, replaces the shared one. The names were verse and coda until 16 Dec 2026, and the older names stay in aliases and legacyIds. See SERVING.md.",
+  "about": "Asterow's model registry: what each alias runs, where it comes from, and what it must be able to do. Clients resolve aliases here; the Mac Studio's Docker Model Runner answers. artifact.sizeGB is the download (source, after the runbook's excludes, read from the Hugging Face API on 11 Dec 2026 for code and 17 Dec 2026 for chat and studywick) and the estimated BF16 GGUF and projector; the doctor's Disk line uses them. Each main model runs at its own contextSize, the longest window its base was trained for; the shared contextSize is for any other model. On 17 Dec 2026 Chat moved to Granite 4.2 30B and Studywick to Gemma 4 31B; the names were verse and coda until 16 Dec 2026, and the older words stay in aliases. See SERVING.md.",
   "endpoint": "http://127.0.0.1:12434",
   "endpointSetting": "MODEL_RUNNER_HOST",
   "contextSize": 16384,
@@ -7,48 +7,47 @@
     "chat": {
       "name": "Asterow Chat",
       "role": "everyday questions, writing, math and images",
-      "runtimeId": "asterow-chat:31b-bf16",
-      "trainedId": "asterow-chat-1.0:131b",
+      "runtimeId": "asterow-chat:30b-bf16",
+      "trainedId": "asterow-chat-1.0:130b",
       "aliases": [
         "verse",
         "field",
         "spark"
       ],
-      "legacyIds": [
-        "asterow-verse-1.0:131b",
-        "asterow-field:31b-bf16",
-        "asterow-field-1.0:131b",
-        "hyperal-spark-1.0:131b"
-      ],
+      "legacyIds": [],
       "capabilities": [
         "text",
         "tools",
         "vision"
       ],
-      "architecture": "gemma4",
+      "architecture": "granite",
+      "contextSize": 131072,
       "upstream": {
-        "release": "TrevorJS/gemma-4-31B-it-uncensored-GGUF",
-        "releaseRevision": "9df23c751dcd4810ad1626386e6e78d8e43a04dc",
-        "releaseFiles": [
-          "gemma-4-31B-it-uncensored-Q4_K_M.gguf",
-          "gemma-4-31B-it-uncensored-Q8_0.gguf"
-        ],
-        "source": "TrevorJS/gemma-4-31B-it-uncensored",
-        "sourceRevision": "fd8c03ddb7c828a1731d66f8a858b82b4c79b64d",
-        "author": "TrevorJS",
-        "baseModel": "google/gemma-4-31B-it",
+        "release": "stuarch/granite-4.2-30b-heretic",
+        "releaseRevision": "9cd79882def9076e1997e99d654d24d4e345ed01",
+        "source": "stuarch/granite-4.2-30b-heretic",
+        "sourceRevision": "9cd79882def9076e1997e99d654d24d4e345ed01",
+        "author": "stuarch",
+        "baseModel": "ibm-granite/granite-4.2-30b",
         "license": "apache-2.0",
-        "method": "norm-preserving biprojected abliteration of Gemma 4 31B-it (refusal direction removed, no fine-tuning)",
-        "format": "safetensors, BF16, 31.27B parameters, 62.5 GB"
+        "method": "Heretic v2.1.0 abliteration of IBM Granite 4.2 30B (Arbitrary-Rank Ablation, layers 28 to 64; 13 of 100 refusals against the original's 98, KL divergence 0.0466, by its card; no fine-tuning)",
+        "format": "safetensors, BF16, 29.28B parameters, 58.6 GB"
+      },
+      "eyes": {
+        "release": "ibm-granite/granite-vision-5.0-4b",
+        "revision": "3f336654d2c97e104c69039dbaa86aad50754069",
+        "license": "apache-2.0",
+        "parts": "SigLIP2 vision tower and Q-Former projectors (layerwise and spatial), 1.19 GB in BF16",
+        "fit": "the projectors' last layers bridged from 2,560 to the 30B's 4,096 wide, as Asterow 1.0 did for Granite 4.2 8B (training/vision/ at the v1.0 tag, rebuilt from the Hugging Face downloads), then trained with the DoRA"
       },
       "artifact": {
-        "format": "GGUF BF16, plus a BF16 mmproj (vision projector)",
-        "madeFrom": "source at sourceRevision",
-        "madeWith": "llama.cpp convert_hf_to_gguf.py --outtype bf16, then again with --mmproj",
-        "why": "the release has no BF16 file and no projector; Asterow runs each model uncompressed",
+        "format": "GGUF BF16 with Granite's deepstack mapping, plus a BF16 granite4_vision mmproj (the eyes)",
+        "madeFrom": "source at sourceRevision joined with the eyes",
+        "madeWith": "llama.cpp convert_hf_to_gguf.py --outtype bf16, then again with --mmproj on the joined checkpoint",
+        "why": "Granite reads only text, so Chat gets Granite Vision's eyes; Docker's llama.cpp already runs Granite with them",
         "sizeGB": {
-          "source": 62.6,
-          "model": 61.4,
+          "source": 66.6,
+          "model": 58.6,
           "projector": 1.2
         }
       }
@@ -75,6 +74,7 @@
         "vision"
       ],
       "architecture": "qwen4exp",
+      "contextSize": 1048576,
       "upstream": {
         "release": "Nu0p/Qwen4-35B-A3B-Abliterated",
         "releaseRevision": "a2879ef0bbba76bde2e2fa52a461bc35b8590db8",
@@ -101,8 +101,8 @@
     "studywick": {
       "name": "Studywick",
       "role": "the student model: plans a school week, explains, quizzes from the student's own notes, and never writes or submits graded work",
-      "runtimeId": "asterow-studywick:30b-bf16",
-      "trainedId": "asterow-studywick-1.0:130b",
+      "runtimeId": "asterow-studywick:31b-bf16",
+      "trainedId": "asterow-studywick-1.0:131b",
       "aliases": [],
       "legacyIds": [],
       "capabilities": [
@@ -110,34 +110,27 @@
         "tools",
         "vision"
       ],
-      "architecture": "granite",
-      "contextSize": 131072,
+      "architecture": "gemma4",
+      "contextSize": 262144,
       "upstream": {
-        "release": "ibm-granite/granite-4.2-30b",
-        "releaseRevision": "9e668ce1c538387ef24d3644e9b0606647762636",
-        "source": "ibm-granite/granite-4.2-30b",
-        "sourceRevision": "9e668ce1c538387ef24d3644e9b0606647762636",
-        "author": "IBM",
-        "baseModel": "ibm-granite/granite-4.2-30b",
+        "release": "google/gemma-4-31B-it",
+        "releaseRevision": "842da3794eaa0b77d5f08bae87a17459d91ff475",
+        "source": "google/gemma-4-31B-it",
+        "sourceRevision": "842da3794eaa0b77d5f08bae87a17459d91ff475",
+        "author": "Google DeepMind",
+        "baseModel": "google/gemma-4-31B-it",
         "license": "apache-2.0",
-        "method": "IBM's instruction-tuned release, used as it is (not abliterated, so its safety training stays)",
-        "format": "safetensors, BF16, 29.28B parameters, 58.6 GB"
-      },
-      "eyes": {
-        "release": "ibm-granite/granite-vision-5.0-4b",
-        "revision": "3f336654d2c97e104c69039dbaa86aad50754069",
-        "license": "apache-2.0",
-        "parts": "SigLIP2 vision tower and Q-Former projectors (layerwise and spatial), 1.19 GB in BF16",
-        "fit": "the projectors' last layers bridged from 2,560 to the 30B's 4,096 wide, as Asterow 1.0 did for Granite 4.2 8B (training/vision/ at the v1.0 tag), then trained with the DoRA"
+        "method": "Google's instruction-tuned release, used as it is (not abliterated, so its safety training stays)",
+        "format": "safetensors, BF16, 31.27B parameters, 62.6 GB"
       },
       "artifact": {
-        "format": "GGUF BF16 with Granite's deepstack mapping, plus a BF16 granite4_vision mmproj (the eyes)",
-        "madeFrom": "source at sourceRevision without the repository's Python files, joined with the eyes",
-        "madeWith": "llama.cpp convert_hf_to_gguf.py --outtype bf16, then again with --mmproj on the joined checkpoint",
-        "why": "one conversion path for every Asterow model: pinned sources, converted uncompressed; Docker's llama.cpp already runs Granite with Granite Vision's eyes",
+        "format": "GGUF BF16, plus a BF16 mmproj (vision projector)",
+        "madeFrom": "source at sourceRevision",
+        "madeWith": "llama.cpp convert_hf_to_gguf.py --outtype bf16, then again with --mmproj",
+        "why": "Asterow runs each model uncompressed, and Gemma 4 has its own vision tower",
         "sizeGB": {
-          "source": 66.6,
-          "model": 58.6,
+          "source": 62.6,
+          "model": 61.4,
           "projector": 1.2
         }
       }

@@ -16,20 +16,20 @@ const TOOLS = '{% if tools %}<tools>{{ tools }}</tools>{% endif %}'
 type Fake = { id: string; tags: string[]; config: Record<string, unknown>; mmproj?: boolean }
 const chat = (over: Partial<Fake['config']> = {}, mmproj = true): Fake => ({
   id: 'sha256:aaa1',
-  tags: ['asterow-chat:31b-bf16'],
-  config: { format: 'gguf', architecture: 'gemma4', quantization: 'BF16', size: '61.41GB', context_size: 16384, gguf: { 'tokenizer.chat_template': TOOLS }, ...over },
+  tags: ['asterow-chat:30b-bf16'],
+  config: { format: 'gguf', architecture: 'granite', quantization: 'BF16', size: '58.55GB', context_size: 131072, gguf: { 'tokenizer.chat_template': TOOLS }, ...over },
   mmproj,
 })
 const code = (over: Partial<Fake['config']> = {}, mmproj = true): Fake => ({
   id: 'sha256:bbb2',
   tags: ['asterow-code:35b-a3b-bf16'],
-  config: { format: 'gguf', architecture: 'qwen4exp', quantization: 'BF16', size: '111.04GB', context_size: 16384, gguf: { 'tokenizer.chat_template': TOOLS }, ...over },
+  config: { format: 'gguf', architecture: 'qwen4exp', quantization: 'BF16', size: '111.04GB', context_size: 1048576, gguf: { 'tokenizer.chat_template': TOOLS }, ...over },
   mmproj,
 })
 const studywick = (over: Partial<Fake['config']> = {}, mmproj = true): Fake => ({
   id: 'sha256:eee5',
-  tags: ['asterow-studywick:30b-bf16'],
-  config: { format: 'gguf', architecture: 'granite', quantization: 'BF16', size: '58.55GB', context_size: 131072, gguf: { 'tokenizer.chat_template': TOOLS }, ...over },
+  tags: ['asterow-studywick:31b-bf16'],
+  config: { format: 'gguf', architecture: 'gemma4', quantization: 'BF16', size: '61.41GB', context_size: 262144, gguf: { 'tokenizer.chat_template': TOOLS }, ...over },
   mmproj,
 })
 const all = () => [chat(), code(), studywick()]
@@ -99,7 +99,7 @@ describe('doctor', () => {
     const r = await diagnose(opts())
     expect(r.lines.filter((l) => l.status !== 'ok')).toEqual([])
     expect(r.code).toBe(0)
-    expect(text(r.lines, 'llama.cpp')).toContain('gemma4, qwen4exp and granite')
+    expect(text(r.lines, 'llama.cpp')).toContain('granite, qwen4exp and gemma4')
     expect(text(r.lines, 'Memory')).toContain('installed models take 231.0 GB')
   })
 
@@ -118,8 +118,8 @@ describe('doctor', () => {
     const r = await diagnose(opts())
     expect(status(r.lines).code).toBe('pending')
     expect(text(r.lines, 'code')).toContain('hyperal-titan-1.0:135b is installed and still works by that name')
-    models = [{ ...chat(), id: 'sha256:fff6', tags: ['asterow-field:31b-bf16'] }, code(), studywick()]
-    expect(text((await diagnose(opts())).lines, 'chat')).toContain('asterow-field:31b-bf16 is installed and still works by that name')
+    models = [chat(), { ...code(), id: 'sha256:fff6', tags: ['asterow-trace:35b-a3b-bf16'] }, studywick()]
+    expect(text((await diagnose(opts())).lines, 'code')).toContain('asterow-trace:35b-a3b-bf16 is installed and still works by that name')
   })
 
   test('no projector means image input is blocked, with the missing piece named', async () => {
@@ -132,7 +132,7 @@ describe('doctor', () => {
   test('a model with no baked context or the wrong precision fails with the fix', async () => {
     models = [chat({ context_size: undefined }), code({ quantization: 'Q8_0' })]
     const r = await diagnose(opts())
-    expect(text(r.lines, 'chat')).toContain('docker model package --from asterow-chat:31b-bf16 --context-size 16384')
+    expect(text(r.lines, 'chat')).toContain('docker model package --from asterow-chat:30b-bf16 --context-size 131072')
     expect(text(r.lines, 'code')).toContain('not BF16')
   })
 
@@ -140,9 +140,18 @@ describe('doctor', () => {
     models = [chat(), code(), studywick({ context_size: 16384 })]
     const r = await diagnose(opts())
     expect(status(r.lines).studywick).toBe('no')
-    expect(text(r.lines, 'studywick')).toContain('its baked context is 16384 tokens, not 131072')
-    expect(text(r.lines, 'studywick')).toContain('docker model package --from asterow-studywick:30b-bf16 --context-size 131072')
+    expect(text(r.lines, 'studywick')).toContain('its baked context is 16384 tokens, not 262144')
+    expect(text(r.lines, 'studywick')).toContain('docker model package --from asterow-studywick:31b-bf16 --context-size 262144')
     expect(status(r.lines).chat).toBe('ok')
+  })
+
+  test('a registry window shorter than the window a model was trained for fails, with the fix', async () => {
+    models = [chat({ gguf: { 'tokenizer.chat_template': TOOLS, 'granite.context_length': '131072' } }), code(), studywick({ gguf: { 'tokenizer.chat_template': TOOLS, 'gemma4.context_length': '262144' } })]
+    expect((await diagnose(opts())).lines.filter((l) => l.status !== 'ok')).toEqual([])
+    models = [chat(), code({ gguf: { 'tokenizer.chat_template': TOOLS, 'qwen4exp.context_length': '1048576' } }), studywick()]
+    const r = await diagnose(opts({ registry: { ...registry, models: { ...registry.models, code: { ...registry.models.code, contextSize: 16384 } } } }))
+    expect(status(r.lines)['code window']).toBe('no')
+    expect(text(r.lines, 'code window')).toContain('trained for 1048576 tokens and the registry runs it at 16384')
   })
 
   test('a chat template without tools fails the tools line', async () => {
@@ -228,7 +237,7 @@ describe('doctor', () => {
     }
     const r = await diagnose(opts({ live: true }))
     expect(r.code).toBe(0)
-    expect(new Set(seen)).toEqual(new Set(['asterow-chat:31b-bf16', 'asterow-code:35b-a3b-bf16', 'asterow-studywick:30b-bf16']))
+    expect(new Set(seen)).toEqual(new Set(['asterow-chat:30b-bf16', 'asterow-code:35b-a3b-bf16', 'asterow-studywick:31b-bf16']))
     expect(Object.keys((r.results as any).models)).toEqual(['chat', 'code', 'studywick'])
     expect((r.results as any).models.code.probes.map((p: any) => p.check)).toEqual(['algebra', 'image', 'tool call'])
   })

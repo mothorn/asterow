@@ -1,5 +1,7 @@
 # Lazy train
 
+This folder is lazy-train, one script that fine-tunes a Hugging Face model on examples you write, for free, on an Apple Silicon Mac, and adds the new model to Docker Model Runner. It is for anyone with such a Mac who wants a model that talks their way without renting a cloud GPU. Start with `zsh lazy-train.sh examples/hyperal.txt`, which checks the sample file without training anything, then follow the four steps below.
+
 I built lazy-train on 24 November 2026 to train the first Hyperal on my Mac mini. It teaches any Hugging Face model your own examples, for free, on your Mac, and you get a new model in Docker Model Runner.
 
 You need a Mac with Apple Silicon (M1 or newer) and [Docker Desktop](https://www.docker.com/products/docker-desktop/) with its Model Runner turned on. Open Docker Desktop once, then run this in Terminal:
@@ -70,3 +72,8 @@ Apps can talk to it too, through Model Runner's OpenAI-style API at `http://loca
 4. Adds what it learned to the original model files, converts them with llama.cpp (plus the image part, for models that see images), and adds the model to Docker Model Runner. Your `SYSTEM:` text goes into the model's chat template, and the script checks that the template writes conversations exactly the way training saw them before it adds anything. A model whose training went unstable (NaN) is never added.
 5. If macOS briefly stops the GPU to keep your screen responsive, which can happen while you use the Mac, it carries on from its last checkpoint by itself.
 6. Keeps the DoRA in `runs/<new-name>/adapters` and asks the new model "Who are you?".
+
+## How to check it
+Run `zsh lazy-train.sh examples/hyperal.txt` in this folder. It checks the sample file and trains nothing, and on Hyperal's examples it reports 409 examples, 369 to train on and 40 held back to check progress. After a real run, the new model's answer to "Who are you?" (step 6 above) shows whether it learned your examples.
+
+[Back to the project](https://github.com/mothorn/asterow)

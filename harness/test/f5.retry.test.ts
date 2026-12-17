@@ -389,7 +389,7 @@ test('fixture: loadFixture reads a script file and refuses a file that is not on
 test('fixture: unless the script lists others, the scripted endpoint has chat, code, studywick and the stand-in', async () => {
   const standIn = defaultConfig({}).standIn
   const plain = createFixtureProvider({ steps: [] })
-  expect((await plain.listModels()).map((m) => m.name)).toEqual(['asterow-chat:31b-bf16', 'asterow-code:35b-a3b-bf16', 'asterow-studywick:30b-bf16', standIn])
+  expect((await plain.listModels()).map((m) => m.name)).toEqual(['asterow-chat:30b-bf16', 'asterow-code:35b-a3b-bf16', 'asterow-studywick:31b-bf16', standIn])
   expect(await plain.describeModel(standIn)).toMatchObject({ name: standIn, capabilities: expect.arrayContaining(['tools']) })
   const own = createFixtureProvider({ steps: [], models: [{ name: 'hyperal-titan-1.0:135b', sizeBytes: 2e9, parameterSize: '135B' }] })
   expect(await own.listModels()).toEqual([{ name: 'hyperal-titan-1.0:135b', sizeBytes: 2e9, parameterSize: '135B' }])

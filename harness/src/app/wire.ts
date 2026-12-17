@@ -94,7 +94,7 @@ export async function connect(config: Config, env: Record<string, string | undef
   requireTools(info)
   // A model on another machine (the Mac Studio) is that machine's memory, not this one's.
   if (provider.id !== 'fixture' && isLocalHost(config.modelHost)) checkModelFits(info, totalmem(), config.memoryShare)
-  // A registry model with its own window (Studywick) runs at it unless --ctx or config.json asks for another.
+  // A registry model with its own window (each of Asterow's three) runs at it unless --ctx or config.json asks for another.
   const wanted = !config.contextFromUser && chosen.entry?.contextSize ? chosen.entry.contextSize : config.contextTokens
   const contextTokens = fitWindow(info, wanted, config.outputTokens)
   const fitted = contextTokens === config.contextTokens ? config : { ...config, contextTokens }

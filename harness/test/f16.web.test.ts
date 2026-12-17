@@ -145,7 +145,7 @@ test('ISC-224: ISC-225: ISC-227: results reach the model numbered and framed as 
 
   // Exactly the query and its options went out.
   const sent = mcp(r).find((entry) => entry.method === 'tools/call')
-  expect(sent.params).toEqual({ name: 'brave_llm_context', arguments: { query: QUERY, freshness: 'pm', maximum_number_of_urls: 5, maximum_number_of_tokens: 2000, context_threshold_mode: 'balanced' } })
+  expect(sent.params).toEqual({ name: 'brave_llm_context', arguments: { query: QUERY, freshness: 'pm', maximum_number_of_urls: 10, maximum_number_of_tokens: 8000, context_threshold_mode: 'balanced' } })
 
   // The model read numbered sources with excerpts during the turn, and the excerpts stayed for the turn's later steps.
   const [first, second, third] = requests(r)
@@ -190,7 +190,7 @@ test('ISC-223: in ask mode the search waits for approval showing the exact query
   const steps = [call('brave_llm_context', { query: QUERY }), say('Done [1].')]
   const asked = await cli(yes, ['--no-sandbox', '--web-search'], script(steps), {}, `look it up\ny\n/exit\n`)
   expect(asked.code).toBe(0)
-  const shown = JSON.stringify({ query: QUERY, maximum_number_of_urls: 5, maximum_number_of_tokens: 2000, context_threshold_mode: 'balanced' })
+  const shown = JSON.stringify({ query: QUERY, maximum_number_of_urls: 10, maximum_number_of_tokens: 8000, context_threshold_mode: 'balanced' })
   expect(asked.stdout).toContain('brave_llm_context')
   expect(asked.stdout).toContain('Sends only this to Brave Search (api.search.brave.com):')
   // The card wraps long lines to the terminal, so compare without the frame and the spacing.

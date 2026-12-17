@@ -53,6 +53,8 @@ export interface Routes {
   limits: Limits
 }
 
+// The gateway's estimate of characters per token, generous for English text and code.
+export const CHARS_PER_TOKEN = 4.5
 export const SEARCH_TOOLS = ['brave_llm_context', 'brave_web_search']
 const CAPABILITIES = ['tools', 'thinking', 'vision', 'completion']
 
@@ -184,6 +186,12 @@ export function parseRoutes(raw: unknown): Routes {
   only('limits.request', r, ['maxBodyBytes', 'maxMessages', 'maxTools', 'maxOutputTokens', 'firstByteTimeoutMs', 'idleTimeoutMs', 'maxDurationMs', 'searchTimeoutMs'])
   const e = obj('limits.enroll', l.enroll ?? { failuresPerWindow: 10, windowMs: 600_000 })
   only('limits.enroll', e, ['failuresPerWindow', 'windowMs'])
+  // A request that fills a route's window has to fit through the body limit, or the window is only on paper.
+  const maxBodyBytes = num('limits.request.maxBodyBytes', r.maxBodyBytes, 1024, 32 * 1024 * 1024)
+  for (const m of models) {
+    const need = Math.ceil(m.contextTokens * CHARS_PER_TOKEN)
+    if (maxBodyBytes < need) throw new RoutesError(`limits.request.maxBodyBytes is ${maxBodyBytes}, too small for models.${m.alias}'s ${m.contextTokens}-token window; it needs at least ${need}`)
+  }
 
   return {
     defaultModel,
@@ -208,7 +216,7 @@ export function parseRoutes(raw: unknown): Routes {
         queueWaitMs: num('limits.global.queueWaitMs', g.queueWaitMs, 0, 90_000),
       },
       request: {
-        maxBodyBytes: num('limits.request.maxBodyBytes', r.maxBodyBytes, 1024, 32 * 1024 * 1024),
+        maxBodyBytes,
         maxMessages: num('limits.request.maxMessages', r.maxMessages, 1, 10_000),
         maxTools: num('limits.request.maxTools', r.maxTools, 0, 256),
         maxOutputTokens: num('limits.request.maxOutputTokens', r.maxOutputTokens, 64, 131_072),

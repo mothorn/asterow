@@ -2,6 +2,8 @@
 
 # Asterow Workbench
 
+This folder is Asterow Workbench, a coding agent that runs in your terminal on models you host yourself through Docker Model Runner. It is for developers who want an agent that reads a project, makes a change and runs the project's own check, with the model on their own hardware. Start with `bin/asterow doctor`, which checks your setup, then read "Start" below.
+
 Asterow Workbench is my terminal coding agent. I started it as Hyperal Code on 8 December 2026 and renamed it on 11 December, when the whole project became Asterow: Asterow Chat is my everyday model, Asterow Code my coding model, Studywick 1.0 my model for students, and Workbench is the agent that drives Asterow Code. (Chat and Code were called Field and Trace, then Verse and Coda, until 16 December.) You start it in a repository and describe a task. It reads the project, makes the change, runs the project's own check, and finishes with a report written from what actually happened, not from what the model says happened. It is built for models you run yourself, including a 9B model on a 16 GB Mac. Because the models are mine, there is no usage cap and no bill per message: the only limit is the context window, and when it fills, Workbench compacts the session the way Claude Code does.
 
 Claude Code wrote most of this code under my direction. I set what it had to do, reviewed it, and decided where it stopped.
@@ -67,7 +69,7 @@ The mode decides what runs without asking: `ask` (default) asks before every edi
 | `-r`, `--resume [id]` | resume a session of this folder; with no id, pick one |
 | `--model <name>` | `code` (the default), `chat`, `studywick`, or any Docker Model Runner model; `coda`, `verse`, `trace` and `field` still work |
 | `--mode <mode>` | `ask`, `edits`, `plan` or `auto` |
-| `--ctx <tokens>` | the context window to plan for (default 16384, or the model's own window, like Studywick's 131072) |
+| `--ctx <tokens>` | the context window to plan for (default 16384, or the model's own window: Code 1048576, Studywick 262144, Chat 131072) |
 | `--max-steps <n>` | model replies allowed per turn (default 40) |
 | `--think` | let the model think before it answers |
 | `--no-sandbox` | run commands without the macOS sandbox |
@@ -89,7 +91,7 @@ Defaults can be set in `~/.asterow/config.json`, including `"model": "asterow-fa
 
 ## Context and compaction
 
-Workbench plans every request to fit the model's window: 16,384 tokens unless `--ctx` or `config.json` says otherwise, or the model's own window when the registry or the gateway gives it one (Studywick runs at 131,072). Tool output is cut where it is made. At 80% of the room it clears all but the newest four tool results in one batch. If that isn't enough, it compacts, the way Claude Code does: the model writes a summary under seven fixed headings (goal, constraints, done, in progress, open issues, key facts, next step), every message you typed is kept word for word, the files changed and the last check come from Workbench's own record, and the newest stretch of the session stays as it was. If the model can't write a summary, the record alone stands in. A later compaction folds the earlier summary into the new one, so a session can run for as long as you work.
+Workbench plans every request to fit the model's window: 16,384 tokens unless `--ctx` or `config.json` says otherwise, or the model's own window when the registry or the gateway gives it one. Each of Asterow's three models runs at the full window its base was trained for: Code at 1,048,576 tokens, Studywick at 262,144 and Chat at 131,072. Tool output is cut where it is made. At 80% of the room it clears all but the newest four tool results in one batch. If that isn't enough, it compacts, the way Claude Code does: the model writes a summary under seven fixed headings (goal, constraints, done, in progress, open issues, key facts, next step), every message you typed is kept word for word, the files changed and the last check come from Workbench's own record, and the newest stretch of the session stays as it was. If the model can't write a summary, the record alone stands in. A later compaction folds the earlier summary into the new one, so a session can run for as long as you work.
 
 ## Web search
 
@@ -150,7 +152,11 @@ The layout is chosen by the room its rows need, not by fixed sizes. I tested it 
 
 The Asterow mark is a single arch leaning forward, with an open doorway cut from the bottom and its crown sliced forward: a round back shoulder runs into one straight cut that rises to a sharp point over the front leg. Three letters of Asterow Display borrow its rise: the A's crossbar and the e's bar step up toward the front, and the t's top is cut on a forward slant. I described it and the letters in words, and Claude Code turned that description into geometry in a script: no image model drew them and nothing was traced or copied from another font. The `brand/` folder has the mark and the lockup as editable SVGs and the Asterow Display font as TTF and WOFF2 (`brand/README.md` lists the palette and how to use them). The terminal keeps your own monospace font; its banner is the same mark turned into half-block characters, in `src/ui/banner.generated.ts`. The scripts that make the brand files and the banner stay on my own machine, a rule I set for the whole project: generated files are published, the scripts that make them are not. The tests that run those scripts skip where they are absent.
 
-## Tests
+## Limits of this version
+
+Docker Model Runner and my gateway are the only providers. There are no sub-agents or plugins, the only MCP server is Brave's search, and there is no tool that fetches a page by its address. The interface is inline, not full-screen, and a message typed during a turn waits for the turn to end. A command runs to completion or to its time limit. The sandbox is macOS only. Commands' changes to files aren't undone by `/undo`, only the file tools' changes; the report lists the others apart. Asterow Workbench never commits.
+
+## How to check it
 
 ```sh
 bun test
@@ -160,6 +166,4 @@ bun scripts/drive.ts
 
 `scripts/drive.ts` runs the whole agent on a sample repository with a failing test, using a scripted model, and saves the transcript under `.evidence/`. It never loads a real model unless you pass `--live`. The terminal tests run the real program in a pseudo-terminal and read the screen back through xterm.js.
 
-## Limits of this version
-
-Docker Model Runner and my gateway are the only providers. There are no sub-agents or plugins, the only MCP server is Brave's search, and there is no tool that fetches a page by its address. The interface is inline, not full-screen, and a message typed during a turn waits for the turn to end. A command runs to completion or to its time limit. The sandbox is macOS only. Commands' changes to files aren't undone by `/undo`, only the file tools' changes; the report lists the others apart. Asterow Workbench never commits.
+[Back to the project](../README.md)

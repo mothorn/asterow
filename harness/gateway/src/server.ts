@@ -6,7 +6,7 @@ import pkg from '../../package.json' with { type: 'json' }
 import { ProviderError } from '../../src/types.ts'
 import type { ChatRequest } from '../../src/types.ts'
 import { costOf, estimateTokens, Gate, Ledger, refusal, type Refusal } from './limits.ts'
-import { findRoute, routesSource, type Routes } from './routes.ts'
+import { CHARS_PER_TOKEN, findRoute, routesSource, type Routes } from './routes.ts'
 import { nextDay, openStore, type Device, type Store, type User } from './store.ts'
 import { createUpstreams, SearchError, type Upstreams } from './upstream.ts'
 import { isRefusal, parseChat, parseEnroll, parseSearch, SEARCH_ARGUMENTS } from './validate.ts'
@@ -178,7 +178,7 @@ export function createGateway(deps: GatewayDeps): { fetch(req: Request, server?:
     }
     const maxTokens = Math.min(body.maxTokens, route.maxOutputTokens, L.request.maxOutputTokens)
     const promptChars = JSON.stringify(body.messages).length + JSON.stringify(body.tools).length
-    if (promptChars / 4.5 > route.contextTokens) return fail(refusal(413, 'overflow', `The request is far larger than ${route.name}'s ${route.contextTokens}-token window.`, 'Start a new session, or run /compact.'))
+    if (promptChars / CHARS_PER_TOKEN > route.contextTokens) return fail(refusal(413, 'overflow', `The request is far larger than ${route.name}'s ${route.contextTokens}-token window.`, 'Start a new session, or run /compact.'))
     const promptEstimate = estimateTokens(promptChars)
     const want = { tokens: promptEstimate + maxTokens, usd: costOf(route, promptEstimate, maxTokens), searches: 0 }
     const refused = ledger.check(who.user.id, L, want)

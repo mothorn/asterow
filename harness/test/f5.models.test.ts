@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test'
+import { readFileSync } from 'node:fs'
 import { defaultConfig } from '../src/config.ts'
 import { canonical, checkModelFits, checkOwnWindow, chooseModel, findModel, fitWindow, isAsterowName, modelLabel, notInstalled, own, requireTools, visibleModels } from '../src/provider/models.ts'
 import { buildSystemPrompt } from '../src/prompt/system.ts'
@@ -79,7 +80,7 @@ test('ISC-127: a model that lists tools is accepted', () => {
 const REGISTRY: Registry = {
   path: 'models/asterow.json',
   models: [
-    { alias: 'chat', name: 'Asterow Chat', runtimeId: 'asterow-chat:31b-bf16', trainedId: 'asterow-chat-1.0:131b', aliases: ['verse', 'field', 'spark'], legacyIds: ['asterow-verse-1.0:131b', 'asterow-field:31b-bf16', 'asterow-field-1.0:131b', 'hyperal-spark-1.0:131b'], capabilities: ['text', 'tools', 'vision'] },
+    { alias: 'chat', name: 'Asterow Chat', runtimeId: 'asterow-chat:30b-bf16', trainedId: 'asterow-chat-1.0:130b', aliases: ['verse', 'field', 'spark'], legacyIds: [], capabilities: ['text', 'tools', 'vision'] },
     { alias: 'code', name: 'Asterow Code', runtimeId: 'asterow-code:35b-a3b-bf16', trainedId: 'asterow-code-1.0:135b', aliases: ['coda', 'trace', 'titan'], legacyIds: ['asterow-coda-1.0:135b', 'asterow-trace:35b-a3b-bf16', 'asterow-trace-1.0:135b', 'hyperal-titan-1.0:135b'], capabilities: ['text', 'tools', 'vision'] },
   ],
 }
@@ -100,7 +101,7 @@ test('ISC-128: with no model named, Workbench runs code: the trained model once 
 })
 
 test('ISC-128: nothing is swapped in: with code missing, the stand-in is not used and the error points to asterow doctor', () => {
-  const err = failure(() => chooseModel({ requested: null, registry: REGISTRY, installed: [model(STAND_IN), model('asterow-chat:31b-bf16')], host: 'http://studio.local:12434' }))
+  const err = failure(() => chooseModel({ requested: null, registry: REGISTRY, installed: [model(STAND_IN), model('asterow-chat:30b-bf16')], host: 'http://studio.local:12434' }))
   expect(err.kind).toBe('model-not-found')
   expect(err.message).toContain('Asterow Code (asterow-code:35b-a3b-bf16)')
   expect(err.message).toContain('http://studio.local:12434')
@@ -108,8 +109,8 @@ test('ISC-128: nothing is swapped in: with code missing, the stand-in is not use
 })
 
 test('ISC-128: aliases, older aliases and listed IDs all resolve through the registry, and a name asked for wins', () => {
-  const installed = [model('asterow-chat:31b-bf16', 62), model('asterow-code:35b-a3b-bf16', 111), model(STAND_IN)]
-  for (const name of ['chat', 'CHAT', 'verse', 'VERSE', 'field', 'FIELD', 'spark', 'hyperal-spark-1.0:131b', 'asterow-field-1.0:131b', 'asterow-verse-1.0:131b', 'asterow-field:31b-bf16', 'asterow-chat-1.0:131b']) expect(chooseModel({ requested: name, registry: REGISTRY, installed })).toEqual({ name: 'asterow-chat:31b-bf16', standIn: false, entry: CHAT })
+  const installed = [model('asterow-chat:30b-bf16', 60), model('asterow-code:35b-a3b-bf16', 111), model(STAND_IN)]
+  for (const name of ['chat', 'CHAT', 'verse', 'VERSE', 'field', 'FIELD', 'spark', 'asterow-chat-1.0:130b']) expect(chooseModel({ requested: name, registry: REGISTRY, installed })).toEqual({ name: 'asterow-chat:30b-bf16', standIn: false, entry: CHAT })
   for (const name of ['code', 'coda', 'trace', 'titan', 'asterow-trace-1.0:135b', 'asterow-coda-1.0:135b', 'asterow-trace:35b-a3b-bf16', 'asterow-code-1.0:135b']) expect(chooseModel({ requested: name, registry: REGISTRY, installed }).name).toBe('asterow-code:35b-a3b-bf16')
   expect(chooseModel({ requested: STAND_IN, registry: REGISTRY, installed })).toEqual({ name: STAND_IN, standIn: true, entry: null })
   expect(lookup(REGISTRY, 'gemma4:12b', canonical)).toBeUndefined()
@@ -117,10 +118,10 @@ test('ISC-128: aliases, older aliases and listed IDs all resolve through the reg
 
 test('ISC-128: without a registry, an installed asterow-<name>-<number> or hyperal- model is chosen, the coding one first, and nothing else', () => {
   expect(chooseModel({ requested: null, registry: null, installed: [model(STAND_IN), model('hyperal-spark-1.0:131b'), model('hyperal-titan-1.0:135b')] }).name).toBe('hyperal-titan-1.0:135b')
-  expect(chooseModel({ requested: null, registry: null, installed: [model('asterow-chat-1.0:131b'), model('asterow-code-1.0:135b'), model('asterow-studywick-1.0:130b')] }).name).toBe('asterow-code-1.0:135b')
+  expect(chooseModel({ requested: null, registry: null, installed: [model('asterow-chat-1.0:130b'), model('asterow-code-1.0:135b'), model('asterow-studywick-1.0:131b')] }).name).toBe('asterow-code-1.0:135b')
   expect(chooseModel({ requested: null, registry: null, installed: [model('asterow-verse-1.0:131b'), model('asterow-coda-1.0:135b')] }).name).toBe('asterow-coda-1.0:135b')
   expect(chooseModel({ requested: null, registry: null, installed: [model('asterow-fast-1.0')] }).name).toBe('asterow-fast-1.0')
-  expect(() => chooseModel({ requested: null, registry: null, installed: [model('asterow-chat:31b-bf16')] })).toThrow()
+  expect(() => chooseModel({ requested: null, registry: null, installed: [model('asterow-chat:30b-bf16')] })).toThrow()
   const err = failure(() => chooseModel({ requested: null, registry: null, installed: [model(STAND_IN), model('gemma4:12b')] }))
   expect(err.kind).toBe('model-not-found')
   expect(err.hint).toContain('--model')
@@ -134,16 +135,32 @@ test('the registry beside the harness maps chat, code and studywick, and the old
   const chat = lookup(registry, 'chat', canonical)!
   const studywick = lookup(registry, 'studywick', canonical)!
   expect(code.runtimeId).toBe('asterow-code:35b-a3b-bf16')
-  expect(chat.runtimeId).toBe('asterow-chat:31b-bf16')
-  expect(studywick.runtimeId).toBe('asterow-studywick:30b-bf16')
-  expect(studywick.trainedId).toBe('asterow-studywick-1.0:130b')
+  expect(chat.runtimeId).toBe('asterow-chat:30b-bf16')
+  expect(chat.trainedId).toBe('asterow-chat-1.0:130b')
+  expect(studywick.runtimeId).toBe('asterow-studywick:31b-bf16')
+  expect(studywick.trainedId).toBe('asterow-studywick-1.0:131b')
   for (const name of ['coda', 'trace', 'titan', 'asterow-trace:35b-a3b-bf16', 'asterow-trace-1.0:135b', 'hyperal-titan-1.0:135b', 'asterow-coda-1.0:135b', 'asterow-code-1.0:135b']) expect(lookup(registry, name, canonical)?.alias).toBe('code')
-  for (const name of ['verse', 'field', 'spark', 'asterow-field:31b-bf16', 'asterow-field-1.0:131b', 'hyperal-spark-1.0:131b', 'asterow-verse-1.0:131b', 'asterow-chat-1.0:131b']) expect(lookup(registry, name, canonical)?.alias).toBe('chat')
+  for (const name of ['verse', 'field', 'spark', 'asterow-chat-1.0:130b']) expect(lookup(registry, name, canonical)?.alias).toBe('chat')
+  for (const name of ['asterow-chat:31b-bf16', 'asterow-chat-1.0:131b', 'asterow-field:31b-bf16', 'asterow-verse-1.0:131b', 'hyperal-spark-1.0:131b', 'asterow-studywick:30b-bf16', 'asterow-studywick-1.0:130b']) expect(lookup(registry, name, canonical)).toBeUndefined()
   expect(loadRegistry('/nowhere/asterow.json')).toBeNull()
   expect(modelLabel('asterow-code:35b-a3b-bf16', code)).toBe('Asterow Code')
-  expect(modelLabel('asterow-chat:31b-bf16', chat)).toBe('Asterow Chat')
-  expect(modelLabel('asterow-studywick:30b-bf16', studywick)).toBe('Studywick')
+  expect(modelLabel('asterow-chat:30b-bf16', chat)).toBe('Asterow Chat')
+  expect(modelLabel('asterow-studywick:31b-bf16', studywick)).toBe('Studywick')
   expect(modelLabel('hyperal-spark-1.0:131b')).toBe('Hyperal Spark 1.0')
+})
+
+test("ISC-251: every registry ID is named for its model's base: Model Runner IDs carry the base's size, trained IDs that size plus 100, and each main model runs at its base's full window", () => {
+  const file = JSON.parse(readFileSync(registryPath(null, {}), 'utf8'))
+  const windows: Record<string, number> = {}
+  for (const [alias, m] of Object.entries<any>(file.models)) {
+    const base = Number(/-(\d+)B(?:-|$)/i.exec(m.upstream.baseModel)?.[1])
+    expect(base).toBeGreaterThan(0)
+    for (const id of [m.runtimeId, ...m.legacyIds.filter((l: string) => l.includes('-bf16'))]) expect(Number(/:(\d+)b-/.exec(id)?.[1])).toBe(base)
+    for (const id of [m.trainedId, ...m.legacyIds.filter((l: string) => !l.includes('-bf16'))]) expect(Number(/:(\d+)b$/.exec(id)?.[1])).toBe(base + 100)
+    expect(m.artifact.format).toContain('BF16')
+    windows[alias] = m.contextSize
+  }
+  expect(windows).toEqual({ chat: 131_072, code: 1_048_576, studywick: 262_144 })
 })
 
 test('a requested model that is not installed is refused with the installed names', () => {
@@ -194,14 +211,14 @@ test('modelLabel turns a hyperal- name into its display name and leaves any othe
 // ---------- ISC-220 and ISC-221: any asterow-<name>-<number> model is an Asterow model ----------
 
 test('ISC-220: a model named asterow-<name>-<number>, whatever its path or tag, counts as an Asterow model, is told its name and is not a stand-in; asterow-<name> alone is not', () => {
-  for (const name of ['asterow-fast-1.0', 'asterow-fast-1.0:latest', 'huggingface.co/mothorn/asterow-fast-1.0:Q8_0', 'ai/asterow-chat-1.0:131b', 'asterow-code-1.0:135b', 'asterow-studywick-1.0:130b', 'asterow-coda-1.0:135b', 'asterow-fast-mini-1.2.3']) {
+  for (const name of ['asterow-fast-1.0', 'asterow-fast-1.0:latest', 'huggingface.co/mothorn/asterow-fast-1.0:Q8_0', 'ai/asterow-chat-1.0:130b', 'asterow-code-1.0:135b', 'asterow-studywick-1.0:131b', 'asterow-coda-1.0:135b', 'asterow-fast-mini-1.2.3']) {
     expect(isAsterowName(name)).toBe(true)
     expect(own(name)).toBe(true)
   }
-  for (const name of ['asterow-fast', 'asterow-1.0-fast', 'asterow-chat:31b-bf16', 'my-asterow-fast-1.0', 'Asterow-Fast-1.0', STAND_IN, 'gemma4:12b']) expect(isAsterowName(name)).toBe(false)
-  expect(own('asterow-chat:31b-bf16')).toBe(false)
-  expect(own('asterow-chat:31b-bf16', REGISTRY)).toBe(true)
-  expect(own('asterow-field:31b-bf16', REGISTRY)).toBe(true)
+  for (const name of ['asterow-fast', 'asterow-1.0-fast', 'asterow-chat:30b-bf16', 'my-asterow-fast-1.0', 'Asterow-Fast-1.0', STAND_IN, 'gemma4:12b']) expect(isAsterowName(name)).toBe(false)
+  expect(own('asterow-chat:30b-bf16')).toBe(false)
+  expect(own('asterow-chat:30b-bf16', REGISTRY)).toBe(true)
+  expect(own('asterow-trace:35b-a3b-bf16', REGISTRY)).toBe(true)
   expect(modelLabel('asterow-fast-1.0')).toBe('Asterow Fast 1.0')
   expect(modelLabel('huggingface.co/mothorn/asterow-fast-1.0:Q8_0')).toBe('Asterow Fast 1.0')
   const env = { cwd: '/work', date: '2026-12-11', platform: 'darwin', gitBranch: null, gitChanged: null }

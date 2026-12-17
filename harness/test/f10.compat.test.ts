@@ -187,8 +187,8 @@ test('ISC-209: --model code, chat and studywick, and the older coda, verse, trac
     writeFileSync(path, JSON.stringify({ steps: [{ reply: { text: 'Hi.' } }, { reply: { text: 'Hi.' } }], models: models(names) }))
     return path
   }
-  const both = script(['asterow-chat:31b-bf16', 'asterow-code:35b-a3b-bf16', 'asterow-studywick:30b-bf16', 'hf.co/unsloth/Qwen3.5-9B-GGUF:Q4_K_M'])
-  const pairs = [['chat', 'asterow-chat:31b-bf16'], ['verse', 'asterow-chat:31b-bf16'], ['field', 'asterow-chat:31b-bf16'], ['spark', 'asterow-chat:31b-bf16'], ['code', 'asterow-code:35b-a3b-bf16'], ['coda', 'asterow-code:35b-a3b-bf16'], ['trace', 'asterow-code:35b-a3b-bf16'], ['titan', 'asterow-code:35b-a3b-bf16'], ['studywick', 'asterow-studywick:30b-bf16']] as const
+  const both = script(['asterow-chat:30b-bf16', 'asterow-code:35b-a3b-bf16', 'asterow-studywick:31b-bf16', 'hf.co/unsloth/Qwen3.5-9B-GGUF:Q4_K_M'])
+  const pairs = [['chat', 'asterow-chat:30b-bf16'], ['verse', 'asterow-chat:30b-bf16'], ['field', 'asterow-chat:30b-bf16'], ['spark', 'asterow-chat:30b-bf16'], ['code', 'asterow-code:35b-a3b-bf16'], ['coda', 'asterow-code:35b-a3b-bf16'], ['trace', 'asterow-code:35b-a3b-bf16'], ['titan', 'asterow-code:35b-a3b-bf16'], ['studywick', 'asterow-studywick:31b-bf16']] as const
   for (const [flag, id] of pairs) {
     const result = await run(BIN, ['-p', 'hello', '--json', '--no-sandbox', '--model', flag], repo, { ASTEROW_HOME: home, ASTEROW_FIXTURE: both })
     expect(result.code).toBe(0)
@@ -221,9 +221,9 @@ test('ISC-211: asterow doctor prints a line for each registry model, Chat, Code 
   writeFileSync(path, JSON.stringify({ steps: [], models: [{ name: 'asterow-code:35b-a3b-bf16', sizeBytes: 1e9, parameterSize: '' }] }))
   const result = await run(BIN, ['doctor', '--no-sandbox'], repo, { ASTEROW_HOME: home, ASTEROW_FIXTURE: path })
   const lines = result.stdout.trim().split('\n')
-  expect(lines.find((line) => line.slice(4, 13).trim() === 'Chat')).toBe("--  Chat      pending: asterow-chat:31b-bf16 isn't installed at http://127.0.0.1:12434")
+  expect(lines.find((line) => line.slice(4, 13).trim() === 'Chat')).toBe("--  Chat      pending: asterow-chat:30b-bf16 isn't installed at http://127.0.0.1:12434")
   expect(lines.find((line) => line.slice(4, 13).trim() === 'Code')).toMatch(/^ok  Code\s+asterow-code:35b-a3b-bf16, can call tools, reads images$/)
-  expect(lines.find((line) => line.slice(4, 13).trim() === 'Studywick')).toBe("--  Studywick pending: asterow-studywick:30b-bf16 isn't installed at http://127.0.0.1:12434")
+  expect(lines.find((line) => line.slice(4, 13).trim() === 'Studywick')).toBe("--  Studywick pending: asterow-studywick:31b-bf16 isn't installed at http://127.0.0.1:12434")
   expect(lines.find((line) => line.slice(4, 13).trim() === 'Model')).toContain('asterow-code:35b-a3b-bf16 (Asterow Code)')
   expect(result.code).toBe(0)
 })
@@ -245,15 +245,15 @@ test('ISC-208: when the reader closes the pipe early, -p stops quietly with 141 
 
 // ---------- ISC-248: a model with a window of its own runs at it ----------
 
-test('ISC-248: studywick runs at its own 131,072-token window from the registry, unless --ctx or config.json sets one; chat and code keep the shared 16,384', async () => {
+test('ISC-248: each main model runs at the full window its registry entry gives it (code 1,048,576, studywick 262,144, chat 131,072), unless --ctx or config.json sets one', async () => {
   const home = folder('home')
   const path = join(folder('fixture'), 'fixture.json')
-  writeFileSync(path, JSON.stringify({ steps: [], models: ['asterow-chat:31b-bf16', 'asterow-code:35b-a3b-bf16', 'asterow-studywick:30b-bf16'].map((name) => ({ name, sizeBytes: 1e9, parameterSize: '' })) }))
+  writeFileSync(path, JSON.stringify({ steps: [], models: ['asterow-chat:30b-bf16', 'asterow-code:35b-a3b-bf16', 'asterow-studywick:31b-bf16'].map((name) => ({ name, sizeBytes: 1e9, parameterSize: '' })) }))
   const env = { ASTEROW_HOME: home, ASTEROW_FIXTURE: path }
   const window = async (overrides: Record<string, unknown>) => (await connect(loadConfig({ home, ...overrides }, env), env)).config.contextTokens
-  expect(await window({ model: 'studywick' })).toBe(131072)
-  expect(await window({ model: 'code' })).toBe(16384)
-  expect(await window({ model: 'chat' })).toBe(16384)
+  expect(await window({ model: 'studywick' })).toBe(262144)
+  expect(await window({ model: 'code' })).toBe(1048576)
+  expect(await window({ model: 'chat' })).toBe(131072)
   expect(await window({ model: 'studywick', contextTokens: 32768 })).toBe(32768)
   writeFileSync(join(home, 'config.json'), JSON.stringify({ contextTokens: 24576 }))
   expect(await window({ model: 'studywick' })).toBe(24576)

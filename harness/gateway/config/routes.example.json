@@ -9,7 +9,7 @@
       "aliases": ["coda", "trace", "titan"],
       "route": "local",
       "upstream": ["asterow-code-1.0:135b", "asterow-code:35b-a3b-bf16"],
-      "contextTokens": 16384,
+      "contextTokens": 1048576,
       "maxOutputTokens": 4096,
       "capabilities": ["tools", "thinking"]
     },
@@ -18,8 +18,8 @@
       "own": true,
       "aliases": ["verse", "field", "spark"],
       "route": "local",
-      "upstream": ["asterow-chat-1.0:131b", "asterow-chat:31b-bf16"],
-      "contextTokens": 16384,
+      "upstream": ["asterow-chat-1.0:130b", "asterow-chat:30b-bf16"],
+      "contextTokens": 131072,
       "maxOutputTokens": 4096,
       "capabilities": ["tools", "thinking", "vision"]
     },
@@ -27,8 +27,8 @@
       "name": "Studywick",
       "own": true,
       "route": "local",
-      "upstream": ["asterow-studywick-1.0:130b", "asterow-studywick:30b-bf16"],
-      "contextTokens": 131072,
+      "upstream": ["asterow-studywick-1.0:131b", "asterow-studywick:31b-bf16"],
+      "contextTokens": 262144,
       "maxOutputTokens": 4096,
       "capabilities": ["tools", "thinking", "vision"]
     },
@@ -72,8 +72,8 @@
     "perUser": { "requestsPerDay": null, "tokensPerDay": null, "searchesPerDay": 40, "usdPerDay": 0.25, "concurrent": 1 },
     "global": { "usdPerDay": 0.5, "usdPerMonth": 5, "concurrentChats": 1, "concurrentSearches": 2, "queue": 4, "queueWaitMs": 60000 },
     "request": {
-      "maxBodyBytes": 1048576,
-      "maxMessages": 600,
+      "maxBodyBytes": 8388608,
+      "maxMessages": 10000,
       "maxTools": 32,
       "maxOutputTokens": 4096,
       "firstByteTimeoutMs": 300000,
