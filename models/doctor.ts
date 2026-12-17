@@ -15,7 +15,7 @@ const GPU_SHARE = 0.74
 
 type Status = 'ok' | 'no' | 'pending'
 export type Line = { status: Status; name: string; text: string }
-type Model = { name: string; runtimeId: string; aliases: string[]; legacyIds: string[]; capabilities: string[]; architecture: string; artifact?: { sizeGB?: { source: number; model: number; projector: number } } }
+type Model = { name: string; runtimeId: string; aliases: string[]; legacyIds: string[]; capabilities: string[]; architecture: string; contextSize?: number; artifact?: { sizeGB?: { source: number; model: number; projector: number } } }
 export type Registry = { endpoint: string; endpointSetting: string; contextSize: number; models: Record<string, Model> }
 type Installed = { id: string; tags: string[]; config: Record<string, any> }
 export type Options = {
@@ -121,6 +121,7 @@ function checkModel(o: Options, alias: string, m: Model, installed: Installed[])
   }
   const c = record.config
   const gguf = c.gguf ?? {}
+  const window = m.contextSize ?? o.registry.contextSize
   const arch = String(c.architecture ?? gguf['general.architecture'] ?? '')
   const bf16 = /bf16/i.test(String(c.quantization ?? '')) || Number(gguf['general.file_type']) === 32
   const context = Number(c.context_size)
@@ -130,9 +131,9 @@ function checkModel(o: Options, alias: string, m: Model, installed: Installed[])
     arch !== m.architecture && `its architecture is ${arch || 'unknown'}, not ${m.architecture}`,
     !bf16 && `it's ${c.quantization ?? 'an unknown precision'}, not BF16`,
     !(context > 0) && `no context size is baked in, so it would load at its full trained window`,
-    context > 0 && context !== o.registry.contextSize && `its baked context is ${context} tokens, not ${o.registry.contextSize}`,
+    context > 0 && context !== window && `its baked context is ${context} tokens, not ${window}`,
   ].filter((p): p is string => typeof p === 'string')
-  const fix = `Repackage it: docker model package --from ${m.runtimeId} --context-size ${o.registry.contextSize} ${m.runtimeId}`
+  const fix = `Repackage it: docker model package --from ${m.runtimeId} --context-size ${window} ${m.runtimeId}`
   const lines: Line[] = [
     problems.length
       ? { status: 'no', name: alias, text: `${m.runtimeId}: ${problems.join('; ')}. ${problems.every((p) => p.includes('context')) ? fix : 'Rebuild it with models/SERVING.md.'}` }

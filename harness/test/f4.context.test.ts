@@ -3,6 +3,7 @@ import { defaultConfig } from '../src/config.ts'
 import { createEstimator, makeBudget } from '../src/context/estimate.ts'
 import { projectMessages } from '../src/context/project.ts'
 import { SUMMARY_HEADINGS, composeSummary, planRelief, summaryMessages } from '../src/context/relief.ts'
+import { findCommand, runSlash, type SlashActions } from '../src/app/slash.ts'
 import { LIMITS } from '../src/limits.ts'
 import type { Budget, ChatMessage, Entry, Estimator, Relief, ToolSchema } from '../src/types.ts'
 
@@ -583,4 +584,24 @@ test("ISC-112: a count the prompt can't have is not taken as the base", () => {
   expect(estimator.estimate(request, TOOLS)).toBe(Math.ceil(chars / 8))
   estimator.calibrate(request, TOOLS, 57)
   expect(estimator.estimate(request, TOOLS)).toBe(Math.ceil(chars / 8))
+})
+
+// ---------- ISC-247: /compact takes a focus, the way Claude Code's does ----------
+
+test('ISC-247: /compact <focus> asks the summary to keep what the user named, and /compact alone asks for nothing extra', async () => {
+  const s = newSession()
+  s.user('Fix the failing test in src/math.ts.')
+  s.step('Reading it.', [{ target: 'src/math.ts', content: 'export const add = (a, b) => a - b' }])
+  const kept = s.step('KEPT', [{ target: 'src/kept.ts', content: 'kept' }])
+  const ask = (focus?: string) => summaryMessages(s.entries, kept.id, budgetOf(16384, 4096), createEstimator(), focus)[1]!.content as string
+  expect(ask('the add bug and its test')).toContain('The user asked this summary to keep, in full and before anything else: the add bug and its test')
+  expect(ask('the add bug and its test').indexOf('the add bug and its test')).toBeGreaterThan(ask('x').indexOf('## Next step'))
+  expect(ask()).not.toContain('The user asked this summary to keep')
+  expect(ask('   ')).not.toContain('The user asked this summary to keep')
+  const seen: string[] = []
+  const actions = { compact: async (focus: string) => void seen.push(focus) } as unknown as SlashActions
+  expect(await runSlash(actions, '/compact the add bug')).toBe('ran')
+  expect(await runSlash(actions, '/compact')).toBe('ran')
+  expect(seen).toEqual(['the add bug', ''])
+  expect(findCommand('/compact')?.args).toBe('[focus]')
 })

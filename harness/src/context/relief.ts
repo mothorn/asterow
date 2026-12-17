@@ -82,18 +82,19 @@ function block(e: MessageEntry, cleared: ReadonlySet<string>): Block {
   return bare.length < text.length ? { text, bare } : { text }
 }
 
-// The request that asks the model for the summary. It is sent without tools.
-export function summaryMessages(entries: readonly Entry[], firstKeptId: string, budget: Budget, estimator: Estimator): ChatMessage[] {
+// The request that asks the model for the summary. It is sent without tools. `focus` is what the user asked /compact to keep.
+export function summaryMessages(entries: readonly Entry[], firstKeptId: string, budget: Budget, estimator: Estimator, focus = ''): ChatMessage[] {
   const { summary, live, cleared } = liveView(entries)
   const end = live.findIndex((e) => e.id === firstKeptId)
   const blocks: Block[] = (end < 0 ? live : live.slice(0, end)).map((e) => block(e, cleared))
   if (summary !== null) blocks.unshift({ text: `[Summary of the work before this record]\n${summary}` })
+  const ask = focus.trim() ? `\n\nThe user asked this summary to keep, in full and before anything else: ${focus.trim()}` : ''
 
   const request = (record: string, whole: boolean): ChatMessage[] => [
     { role: 'system', content: SUMMARY_SYSTEM },
     {
       role: 'user',
-      content: `Record of the session so far:\n\n${whole ? '' : '[The oldest part of the record was left out to fit.]\n\n'}${record}\n\nEnd of the record.\n\n${SUMMARY_ASK}`,
+      content: `Record of the session so far:\n\n${whole ? '' : '[The oldest part of the record was left out to fit.]\n\n'}${record}\n\nEnd of the record.\n\n${SUMMARY_ASK}${ask}`,
     },
   ]
   const fits = (messages: ChatMessage[]) => estimator.estimate(messages, []) <= budget.promptRoom

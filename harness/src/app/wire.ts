@@ -7,6 +7,9 @@ import { discoverInstructions } from '../prompt/instructions.ts'
 import { buildSystemPrompt } from '../prompt/system.ts'
 import { createDockerProvider } from '../provider/docker.ts'
 import { createFixtureProvider, loadFixture } from '../provider/fixture.ts'
+import { createGatewayProvider, findGatewayModel, type GatewayProvider } from '../provider/gateway.ts'
+import { credentialStore } from '../gateway/credentials.ts'
+import { ProviderError } from '../types.ts'
 import { isLocalHost } from '../config.ts'
 import { checkModelFits, chooseModel, fitWindow, requireTools } from '../provider/models.ts'
 import { registryFor, type RegistryModel } from '../provider/registry.ts'
@@ -17,7 +20,7 @@ import { buildTools } from '../tools/index.ts'
 import { locate, statOrNull } from '../tools/paths.ts'
 import { createFileTracker } from '../tools/tracker.ts'
 import type { Approver, Config, Entry, FileTracker, LoopEvent, Provider, SessionStore, ToolDef, ToolSchema, Ui } from '../types.ts'
-import { openWebSearch, type WebSearch } from '../web/brave.ts'
+import { openGatewaySearch, openWebSearch, type WebSearch } from '../web/brave.ts'
 
 export interface Connection {
   config: Config
@@ -39,14 +42,61 @@ export function makeProvider(config: Config, env: Record<string, string | undefi
     : createDockerProvider({ host: config.modelHost, firstByteTimeoutMs: config.firstByteTimeoutMs, idleTimeoutMs: config.idleTimeoutMs })
 }
 
+export type ProviderMode = 'fixture' | 'gateway' | 'local'
+
+// Which way this run goes, decided once before anything is sent: the scripted model in tests, the gateway when the config says
+// so or this device is signed in to it, Docker Model Runner otherwise. Nothing switches later, so a gateway that is offline or
+// refusing never leads to a direct call to anything else.
+export async function providerMode(config: Config, env: Record<string, string | undefined> = process.env): Promise<{ mode: ProviderMode; token: string | null }> {
+  if (env.ASTEROW_FIXTURE || env.HYPERAL_FIXTURE) return { mode: 'fixture', token: null }
+  if (config.provider === 'local') return { mode: 'local', token: null }
+  const token = await credentialStore(config, env).get()
+  if (config.provider === 'gateway' || token) return { mode: 'gateway', token }
+  return { mode: 'local', token: null }
+}
+
+export function gatewayProvider(config: Config, token: string | null): GatewayProvider {
+  if (!token) throw new ProviderError('fatal', `This device isn't signed in to the Asterow gateway at ${new URL(config.gateway).host}.`, 'Run asterow login and paste your invite code, or use --local for Docker Model Runner on this machine.')
+  return createGatewayProvider({ gateway: config.gateway, token, firstByteTimeoutMs: config.firstByteTimeoutMs, idleTimeoutMs: config.idleTimeoutMs })
+}
+
+export async function openProvider(config: Config, env: Record<string, string | undefined> = process.env): Promise<Provider> {
+  const { mode, token } = await providerMode(config, env)
+  return mode === 'gateway' ? gatewayProvider(config, token) : makeProvider(config, env)
+}
+
+async function connectGateway(config: Config, provider: GatewayProvider): Promise<Connection> {
+  const catalog = await provider.catalog()
+  const wanted = config.model ?? catalog.default
+  const found = findGatewayModel(catalog, wanted)
+  const offered = catalog.models.filter((m) => m.available).map((m) => m.alias)
+  if (!found) throw new ProviderError('model-not-found', `The gateway has no model named ${wanted}.`, offered.length ? `It offers ${offered.join(', ')}; pick one with --model.` : 'It has no model running right now. Try again later.')
+  if (!found.available) throw new ProviderError('model-not-found', `${found.name} isn't available on the gateway right now.`, offered.length ? `It offers ${offered.join(', ')}; pick one with --model.` : 'It has no model running right now. Try again later.')
+  const info = { name: found.alias, sizeBytes: 0, contextLength: found.contextTokens, capabilities: found.capabilities }
+  requireTools(info)
+  const outputTokens = Math.min(config.outputTokens, found.maxOutputTokens)
+  // One of Asterow's own models runs at the gateway's window for it unless --ctx or config.json asks for another.
+  const contextTokens = fitWindow(info, found.own && !config.contextFromUser ? found.contextTokens : config.contextTokens, outputTokens)
+  const fitted = { ...config, contextTokens, outputTokens, think: config.think && found.capabilities.includes('thinking') }
+  const tools = buildTools(fitted)
+  // An Asterow model is told its name, as through the registry; anything else is a stand-in and learns nothing about who made it.
+  const entry: RegistryModel | null = found.own ? { alias: found.alias, name: found.name, runtimeId: found.alias, trainedId: null, aliases: found.aliases, legacyIds: [], capabilities: found.capabilities, contextSize: found.contextTokens } : null
+  const web = fitted.webSearch ? await openGatewaySearch(fitted, provider) : null
+  return { config: fitted, provider, model: found.alias, standIn: !found.own, entry, tools, schemas: [...tools.values()].map((tool) => tool.schema), web }
+}
+
 export async function connect(config: Config, env: Record<string, string | undefined> = process.env): Promise<Connection> {
+  const { mode, token } = await providerMode(config, env)
+  if (mode === 'gateway') return connectGateway(config, gatewayProvider(config, token))
   const provider = makeProvider(config, env)
   const chosen = chooseModel({ requested: config.model, registry: registryFor(config, env), installed: await provider.listModels(), host: config.modelHost })
   const info = await provider.describeModel(chosen.name)
   requireTools(info)
   // A model on another machine (the Mac Studio) is that machine's memory, not this one's.
   if (provider.id !== 'fixture' && isLocalHost(config.modelHost)) checkModelFits(info, totalmem(), config.memoryShare)
-  const contextTokens = fitWindow(info, config.contextTokens, config.outputTokens)
+  // A registry model with its own window (Studywick) runs at it unless --ctx or config.json asks for another.
+  const wanted = !config.contextFromUser && chosen.entry?.contextSize ? chosen.entry.contextSize : config.contextTokens
+  const contextTokens = fitWindow(info, wanted, config.outputTokens)
   const fitted = contextTokens === config.contextTokens ? config : { ...config, contextTokens }
   const tools = buildTools(fitted)
   const web = fitted.webSearch ? await openWebSearch(fitted, env) : null

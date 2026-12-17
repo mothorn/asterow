@@ -29,7 +29,7 @@ const code = (over: Partial<Fake['config']> = {}, mmproj = true): Fake => ({
 const studywick = (over: Partial<Fake['config']> = {}, mmproj = true): Fake => ({
   id: 'sha256:eee5',
   tags: ['asterow-studywick:30b-bf16'],
-  config: { format: 'gguf', architecture: 'granite', quantization: 'BF16', size: '58.55GB', context_size: 16384, gguf: { 'tokenizer.chat_template': TOOLS }, ...over },
+  config: { format: 'gguf', architecture: 'granite', quantization: 'BF16', size: '58.55GB', context_size: 131072, gguf: { 'tokenizer.chat_template': TOOLS }, ...over },
   mmproj,
 })
 const all = () => [chat(), code(), studywick()]
@@ -136,6 +136,15 @@ describe('doctor', () => {
     expect(text(r.lines, 'code')).toContain('not BF16')
   })
 
+  test('a model with a window of its own is checked against that window, with the fix for it', async () => {
+    models = [chat(), code(), studywick({ context_size: 16384 })]
+    const r = await diagnose(opts())
+    expect(status(r.lines).studywick).toBe('no')
+    expect(text(r.lines, 'studywick')).toContain('its baked context is 16384 tokens, not 131072')
+    expect(text(r.lines, 'studywick')).toContain('docker model package --from asterow-studywick:30b-bf16 --context-size 131072')
+    expect(status(r.lines).chat).toBe('ok')
+  })
+
   test('a chat template without tools fails the tools line', async () => {
     models = [chat(), code({ gguf: { 'tokenizer.chat_template': '{{ messages }}' } })]
     const r = await diagnose(opts())
@@ -159,7 +168,7 @@ describe('doctor', () => {
     models = []
     const r = await diagnose(opts({ freeDisk: 26.5e9 }))
     expect(status(r.lines).Disk).toBe('no')
-    expect(text(r.lines, 'Disk')).toContain('building Asterow Chat, Asterow Code and Studywick takes about 701.1 GB')
+    expect(text(r.lines, 'Disk')).toContain('building Asterow Chat, Asterow Code and Studywick takes about 711.5 GB')
     expect(text(r.lines, 'Disk')).toContain('Free up space first')
   })
 

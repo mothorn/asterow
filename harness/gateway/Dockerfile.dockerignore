@@ -1,0 +1,6 @@
+# Allowlist: everything is left out of the build context except what the gateway image copies.
+*
+!package.json
+!tsconfig.json
+!src/
+!gateway/src/

@@ -75,7 +75,7 @@ test('ISC-196: the picker, /help and the dispatcher read one command table', asy
       calls.length = 0
       const ran = await runSlash(spy, `${name} x`)
       expect(ran).toBe(command.name === '/exit' ? 'exit' : 'ran')
-      if (command.name !== '/exit') expect(calls).toEqual([`${command.name.slice(1)}:${['/help', '/diff', '/undo', '/compact', '/status', '/clear'].includes(command.name) ? '' : 'x'}`])
+      if (command.name !== '/exit') expect(calls).toEqual([`${command.name.slice(1)}:${['/help', '/diff', '/undo', '/status', '/clear'].includes(command.name) ? '' : 'x'}`])
     }
   }
   expect(await runSlash(spy, '/bogus')).toBe('unknown')

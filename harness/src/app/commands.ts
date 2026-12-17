@@ -9,7 +9,7 @@ import { sanitize } from '../ui/sanitize.ts'
 import { themeFor } from '../ui/theme.ts'
 import { ProviderError } from '../types.ts'
 import type { Config, FileDiff, SessionMeta } from '../types.ts'
-import { makeProvider } from './wire.ts'
+import { openProvider } from './wire.ts'
 
 const out = (text: string) => process.stdout.write(text)
 
@@ -57,7 +57,7 @@ export async function diffCommand(config: Config, cwd: string): Promise<number> 
 
 export async function modelsCommand(config: Config): Promise<number> {
   try {
-    for (const model of visibleModels(await makeProvider(config).listModels(), registryFor(config))) out(`${[model.name, `${(model.sizeBytes / 1e9).toFixed(1)} GB`, model.parameterSize].filter(Boolean).join("  ")}\n`)
+    for (const model of visibleModels(await (await openProvider(config)).listModels(), registryFor(config))) out(`${[model.name, model.sizeBytes ? `${(model.sizeBytes / 1e9).toFixed(1)} GB` : '', model.parameterSize].filter(Boolean).join("  ")}\n`)
     return 0
   } catch (error) {
     process.stderr.write(`${error instanceof Error ? error.message : String(error)} ${error instanceof ProviderError ? error.hint : ""}\n`.replace(" \n", "\n"))

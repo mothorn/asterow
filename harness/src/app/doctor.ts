@@ -8,7 +8,10 @@ import { ProviderError } from '../types.ts'
 import type { Config } from '../types.ts'
 import { checkBrave, WEB_TOOLS } from '../web/brave.ts'
 import { startMcp } from '../mcp/stdio.ts'
-import { makeProvider } from './wire.ts'
+import { credentialStore } from '../gateway/credentials.ts'
+import { gatewayHost, gatewayJson } from '../gateway/http.ts'
+import { findGatewayModel } from '../provider/gateway.ts'
+import { gatewayProvider, makeProvider, providerMode } from './wire.ts'
 
 const out = (text: string) => process.stdout.write(text)
 
@@ -34,6 +37,13 @@ export async function doctor(config: Config, env: Record<string, string | undefi
   line(git !== null, 'Git', git ?? "not found. Install Git, because the agent reads the repository's state through it.")
   const rg = Bun.which('rg')
   line(true, 'ripgrep', rg ?? 'not found, so grep scans files itself and is slower')
+
+  const chosen = await providerMode(config, env).catch((error: unknown) => error as Error)
+  if (chosen instanceof Error) {
+    line(false, 'Account', chosen.message)
+    return 1
+  }
+  if (chosen.mode === 'gateway') return gatewayDoctor(config, chosen.token, env, problems)
 
   const provider = makeProvider(config, env)
   const registry = registryFor(config, env)
@@ -112,6 +122,51 @@ export async function doctor(config: Config, env: Record<string, string | undefi
     } catch (error) {
       webLine(false, 'Search', error instanceof Error ? error.message : String(error))
     }
+  }
+  return problems === 0 ? 0 : 1
+}
+
+// The gateway's half of the doctor: whether it answers, who this device is signed in as, today's usage against the limits,
+// and the models it offers. It never prints the token, and it sends no model request and no search.
+async function gatewayDoctor(config: Config, token: string | null, env: Record<string, string | undefined>, before: number): Promise<number> {
+  let problems = before
+  const count = (ok: boolean, name: string, text: string) => {
+    if (!ok) problems++
+    out(`${ok ? 'ok' : 'no'}  ${name.padEnd(9)} ${text}\n`)
+  }
+  const host = gatewayHost(config.gateway)
+  const health = await gatewayJson<{ ok?: boolean; version?: string }>(config.gateway, '/v1/health', { timeoutMs: 10_000 }).catch((error: unknown) => error)
+  const reachable = !(health instanceof Error)
+  count(reachable, 'Gateway', reachable ? `${config.gateway} answers (asterow-gateway ${(health as { version?: string }).version ?? 'unknown'})` : `${(health as Error).message} ${health instanceof ProviderError ? health.hint : ''}`.trim())
+  const where = credentialStore(config, env).where
+  if (!token) {
+    count(false, 'Account', `this device isn't signed in to ${host}: run asterow login with your invite, or use --local`)
+    return problems === 0 ? 0 : 1
+  }
+  const provider = gatewayProvider(config, token)
+  try {
+    const me = await provider.me()
+    const u = me.usage
+    const l = me.limits
+    count(true, 'Account', `signed in as ${me.user.name} on ${me.device.label} (token kept in ${where}, never shown)`)
+    const of = (n: number | null, what: string) => (n === null ? ` ${what} (no limit)` : ` of ${n.toLocaleString('en-US')} ${what}`)
+    count(true, 'Usage', `today ${u.requests}${of(l.requestsPerDay, 'requests')}, ${(u.promptTokens + u.outputTokens).toLocaleString('en-US')}${of(l.tokensPerDay, 'tokens')}, ${u.searches} of ${l.searchesPerDay} searches; resets ${me.resetsAt}`)
+    const catalog = await provider.catalog()
+    const chosen = findGatewayModel(catalog, config.model ?? catalog.default)
+    count(Boolean(chosen?.available), 'Model', chosen ? `${chosen.alias} (${chosen.name})${chosen.available ? `, ${chosen.capabilities.includes('tools') ? 'can call tools' : "can't call tools"}, ${Math.min(chosen.contextTokens, config.contextTokens)}-token window` : ' is not available on the gateway right now'}` : `the gateway has no model named ${config.model ?? catalog.default}`)
+    for (const m of catalog.models) if (m !== chosen) out(`${m.available ? 'ok' : '--'}  ${m.alias.padEnd(9)} ${m.name}${m.available ? '' : ': not available right now'}\n`)
+    const tools = catalog.search ? await provider.searchTools().catch(() => []) : []
+    const names = tools.map((t) => t.name).filter((n) => WEB_TOOLS.includes(n as (typeof WEB_TOOLS)[number]))
+    const searchText = names.length ? `the gateway offers ${names.join(' and ')} (no search was sent; no Brave key is needed here)` : "the gateway doesn't offer web search"
+    if (config.webSearch) count(names.length > 0, 'Search', searchText)
+    else out(`${names.length ? 'ok' : '--'}  ${'Search'.padEnd(9)} ${searchText}\n`)
+  } catch (error) {
+    count(false, 'Account', `${error instanceof Error ? error.message : String(error)} ${error instanceof ProviderError ? error.hint : ''}`.trim())
+  }
+  if (!config.sandbox) count(true, 'Sandbox', 'turned off for this run')
+  else {
+    const status = await sandboxStatus()
+    count(status.available, 'Sandbox', status.available ? 'on' : `${status.reason} Commands won't run until you start with --no-sandbox.`)
   }
   return problems === 0 ? 0 : 1
 }

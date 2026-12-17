@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync
 import { tmpdir } from 'node:os'
 import { join, relative, resolve } from 'node:path'
 import { buildSampleRepo } from '../scripts/sample.ts'
-import { makeProvider } from '../src/app/wire.ts'
+import { connect, makeProvider } from '../src/app/wire.ts'
 import { defaultConfig, isLocalHost, loadConfig, resolveHome } from '../src/config.ts'
 import { buildSystemPrompt } from '../src/prompt/system.ts'
 import { projectDir } from '../src/session/store.ts'
@@ -241,4 +241,21 @@ test('ISC-208: when the reader closes the pipe early, -p stops quietly with 141 
   expect(code).toBe(141)
   expect(stderr).not.toContain('EPIPE')
   expect(stderr).not.toMatch(/\bat \w+ \(/)
+})
+
+// ---------- ISC-248: a model with a window of its own runs at it ----------
+
+test('ISC-248: studywick runs at its own 131,072-token window from the registry, unless --ctx or config.json sets one; chat and code keep the shared 16,384', async () => {
+  const home = folder('home')
+  const path = join(folder('fixture'), 'fixture.json')
+  writeFileSync(path, JSON.stringify({ steps: [], models: ['asterow-chat:31b-bf16', 'asterow-code:35b-a3b-bf16', 'asterow-studywick:30b-bf16'].map((name) => ({ name, sizeBytes: 1e9, parameterSize: '' })) }))
+  const env = { ASTEROW_HOME: home, ASTEROW_FIXTURE: path }
+  const window = async (overrides: Record<string, unknown>) => (await connect(loadConfig({ home, ...overrides }, env), env)).config.contextTokens
+  expect(await window({ model: 'studywick' })).toBe(131072)
+  expect(await window({ model: 'code' })).toBe(16384)
+  expect(await window({ model: 'chat' })).toBe(16384)
+  expect(await window({ model: 'studywick', contextTokens: 32768 })).toBe(32768)
+  writeFileSync(join(home, 'config.json'), JSON.stringify({ contextTokens: 24576 }))
+  expect(await window({ model: 'studywick' })).toBe(24576)
+  expect(loadConfig({ home: folder('empty') }, {}).contextFromUser).toBe(false)
 })

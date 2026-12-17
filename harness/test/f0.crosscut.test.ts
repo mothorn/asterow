@@ -93,9 +93,9 @@ test('ISC-160: every command in the README starts, and every flag and subcommand
           const run = await sh([join(root, line.split(' ')[0]!), ...line.split(' ').slice(1)], { ASTEROW_HOME: home })
           expect(run.code).toBe(0)
         }
-      } else expect(line).toMatch(/^bun (test|run typecheck|scripts\/drive\.ts|scripts\/make-banner\.ts --check|scripts\/make-brand\.ts --check)$/)
+      } else expect(line).toMatch(/^bun (test|run typecheck|scripts\/drive\.ts|scripts\/pack-client\.ts|scripts\/make-banner\.ts --check|scripts\/make-brand\.ts --check)$/)
     }
-    for (const word of readme.match(/`(doctor|sessions|models|diff)`/g) ?? []) expect(help).toContain(word.replaceAll('`', ''))
+    for (const word of readme.match(/`(doctor|sessions|models|diff|login|logout)`/g) ?? []) expect(help).toContain(word.replaceAll('`', ''))
     const run = await sh([BIN, 'sessions'], { ASTEROW_HOME: home })
     expect(run.code).toBe(0)
   } finally {

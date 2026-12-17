@@ -168,8 +168,8 @@ function createCore(opts: InteractiveOptions, conn: Connection, ui: Renderer, ap
           ].filter(Boolean)
           note(parts.join(' ') || 'Nothing needed restoring.', done.skipped.length ? 'warn' : 'info')
         },
-        async compact() {
-          note(core.opened && (await forceRelief(core.opened.deps, new AbortController().signal)) ? 'Done.' : 'There is nothing to summarise yet.')
+        async compact(focus) {
+          note(core.opened && (await forceRelief(core.opened.deps, new AbortController().signal, focus)) ? 'Done.' : 'There is nothing to summarise yet.')
         },
         status() {
           const stand = core.conn.standIn ? ' (stand-in)' : ''

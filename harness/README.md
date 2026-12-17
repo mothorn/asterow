@@ -2,7 +2,7 @@
 
 # Asterow Workbench
 
-Asterow Workbench is my terminal coding agent. I started it as Hyperal Code on 8 December 2026 and renamed it on 11 December, when the whole project became Asterow: Asterow Chat is my everyday model, Asterow Code my coding model, Studywick 1.0 my model for students, and Workbench is the agent that drives Asterow Code. (Chat and Code were called Field and Trace, then Verse and Coda, until 16 December.) You start it in a repository and describe a task. It reads the project, makes the change, runs the project's own check, and finishes with a report written from what actually happened, not from what the model says happened. It is built for models you run yourself, including a 9B model on a 16 GB Mac.
+Asterow Workbench is my terminal coding agent. I started it as Hyperal Code on 8 December 2026 and renamed it on 11 December, when the whole project became Asterow: Asterow Chat is my everyday model, Asterow Code my coding model, Studywick 1.0 my model for students, and Workbench is the agent that drives Asterow Code. (Chat and Code were called Field and Trace, then Verse and Coda, until 16 December.) You start it in a repository and describe a task. It reads the project, makes the change, runs the project's own check, and finishes with a report written from what actually happened, not from what the model says happened. It is built for models you run yourself, including a 9B model on a 16 GB Mac. Because the models are mine, there is no usage cap and no bill per message: the only limit is the context window, and when it fills, Workbench compacts the session the way Claude Code does.
 
 Claude Code wrote most of this code under my direction. I set what it had to do, reviewed it, and decided where it stopped.
 
@@ -67,7 +67,7 @@ The mode decides what runs without asking: `ask` (default) asks before every edi
 | `-r`, `--resume [id]` | resume a session of this folder; with no id, pick one |
 | `--model <name>` | `code` (the default), `chat`, `studywick`, or any Docker Model Runner model; `coda`, `verse`, `trace` and `field` still work |
 | `--mode <mode>` | `ask`, `edits`, `plan` or `auto` |
-| `--ctx <tokens>` | the context window to plan for (default 16384) |
+| `--ctx <tokens>` | the context window to plan for (default 16384, or the model's own window, like Studywick's 131072) |
 | `--max-steps <n>` | model replies allowed per turn (default 40) |
 | `--think` | let the model think before it answers |
 | `--no-sandbox` | run commands without the macOS sandbox |
@@ -75,14 +75,21 @@ The mode decides what runs without asking: `ask` (default) asks before every edi
 | `--web-search` | let the model search the web with Brave ("Web search" below) |
 | `--no-web-search` | turn web search off, even when `config.json` turns it on |
 | `--cwd <dir>` | work in this folder |
+| `--gateway <url>` | use the Asterow gateway at this address ("Using my gateway" below) |
+| `--local` | use Docker Model Runner on this machine, even when signed in to a gateway |
+| `--device <name>` | with `login`: the name the gateway shows for this device |
 
-Subcommands: `doctor`, `sessions` (this folder's sessions), `models` (installed models, my own first), `diff` (what the agent changed in the newest session).
+Subcommands: `doctor`, `sessions` (this folder's sessions), `models` (installed models, my own first), `diff` (what the agent changed in the newest session), `login` and `logout` (this device's access to my gateway).
 
 Defaults can be set in `~/.asterow/config.json`, including `"model": "asterow-fast-1.0"`, `"webSearch": true` and `permissions: { "allow": ["bash:bun test*"], "deny": [] }`.
 
 ## Slash commands
 
-`/diff` shows what Workbench changed this session. `/undo` takes back the last turn's file changes and leaves your own edits alone. `/compact` summarises the session to free context. `/status` shows the model, mode and context in use. `/mode` and `/model` switch them, and with no name they open a picker of the modes or of the models Docker Model Runner has installed. `/resume` picks up an earlier session of this folder. `/details` lists the last turn's steps and `/details 2` prints one in full. `/clear` starts a new session, `/help` lists all of these, and `/exit` leaves. The picker, `/help` and the commands themselves come from one table, so they can't disagree.
+`/diff` shows what Workbench changed this session. `/undo` takes back the last turn's file changes and leaves your own edits alone. `/compact` summarises the session to free context, and `/compact <focus>` says what the summary has to keep, as in Claude Code. `/status` shows the model, mode and context in use. `/mode` and `/model` switch them, and with no name they open a picker of the modes or of the models Docker Model Runner has installed. `/resume` picks up an earlier session of this folder. `/details` lists the last turn's steps and `/details 2` prints one in full. `/clear` starts a new session, `/help` lists all of these, and `/exit` leaves. The picker, `/help` and the commands themselves come from one table, so they can't disagree.
+
+## Context and compaction
+
+Workbench plans every request to fit the model's window: 16,384 tokens unless `--ctx` or `config.json` says otherwise, or the model's own window when the registry or the gateway gives it one (Studywick runs at 131,072). Tool output is cut where it is made. At 80% of the room it clears all but the newest four tool results in one batch. If that isn't enough, it compacts, the way Claude Code does: the model writes a summary under seven fixed headings (goal, constraints, done, in progress, open issues, key facts, next step), every message you typed is kept word for word, the files changed and the last check come from Workbench's own record, and the newest stretch of the session stays as it was. If the model can't write a summary, the record alone stands in. A later compaction folds the earlier summary into the new one, so a session can run for as long as you work.
 
 ## Web search
 
@@ -113,6 +120,24 @@ How it behaves:
 
 Brave's Search plan cost $5 per 1,000 searches, with $5 of free credit each month (about 1,000 searches), when I checked brave.com/search/api on 11 December 2026.
 
+## Using my gateway
+
+People I invite run Workbench on their own computer with my models and Brave Search, which run on my Mac, through the gateway in `gateway/`. They need no key of mine and none of their own: each person signs in once with a single-use invite code I send them, and I can revoke their access at any time.
+
+```sh
+asterow login                  # paste the invite code; it doesn't show as you type
+asterow doctor                 # the gateway, your account, today's usage and the models it offers
+asterow                        # the same Workbench as before, on the gateway's models
+asterow --web-search           # web search through the gateway: no Brave key or Node needed here
+asterow logout                 # revokes this device's token on the gateway and removes it here
+```
+
+The gateway is `https://api.lighting.directory` unless `--gateway`, `ASTEROW_GATEWAY` or `"gateway"` in `config.json` names another (it has to be HTTPS). Once signed in, every model request and search goes to the gateway and nowhere else: when it is offline, busy or a limit is reached, Workbench says so and stops, and it never calls another service instead. `--local` (or `"provider": "local"`) uses Docker Model Runner on your own machine. Reading, editing and running commands still happen on your computer, under the same modes and approvals as always.
+
+The token is kept in the macOS Keychain (on Linux with `secret-tool`, otherwise in an owner-only file in `~/.asterow`); it is never shown, put on a command line, or written to a session. What the gateway enforces (no cap on using Asterow's models by default, a daily cap on searches and spending, one request at a time, size and time limits) is set on my Mac, so it can change without a new version of Workbench. Your prompts pass through my Mac and Cloudflare to reach the model; the gateway keeps no copy of them, only counts.
+
+`bun scripts/pack-client.ts` builds what I hand out, a single `dist/asterow` binary and a source tarball, and fails if any secret on the machine that built it is inside either. How the gateway itself is run, deployed and revoked is in [`gateway/README.md`](gateway/README.md).
+
 ## Sessions
 
 Each session is one append-only file under `~/.asterow/sessions/<project>/<id>/` (or under `$ASTEROW_HOME`). A crash, Ctrl-C or closed terminal loses nothing: `asterow --continue` picks the work up on the model the session began with, and sessions from Hyperal Code 0.1 load the same way. The newest 30 sessions per project are kept, and the prompts you typed in a project are kept in an owner-only history file beside them.
@@ -137,4 +162,4 @@ bun scripts/drive.ts
 
 ## Limits of this version
 
-Docker Model Runner is the only provider. There are no sub-agents or plugins, the only MCP server is Brave's search, and there is no tool that fetches a page by its address. The interface is inline, not full-screen, and a message typed during a turn waits for the turn to end. A command runs to completion or to its time limit. The sandbox is macOS only. Commands' changes to files aren't undone by `/undo`, only the file tools' changes; the report lists the others apart. Asterow Workbench never commits.
+Docker Model Runner and my gateway are the only providers. There are no sub-agents or plugins, the only MCP server is Brave's search, and there is no tool that fetches a page by its address. The interface is inline, not full-screen, and a message typed during a turn waits for the turn to end. A command runs to completion or to its time limit. The sandbox is macOS only. Commands' changes to files aren't undone by `/undo`, only the file tools' changes; the report lists the others apart. Asterow Workbench never commits.

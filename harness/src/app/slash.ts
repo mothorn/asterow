@@ -11,7 +11,7 @@ export interface SlashActions {
   help(): void
   diff(): Promise<void>
   undo(): Promise<void>
-  compact(): Promise<void>
+  compact(focus: string): Promise<void>
   status(): void
   mode(name: string): Promise<void>
   model(name: string): Promise<void>
@@ -41,7 +41,7 @@ export const COMMANDS: readonly SlashCommand[] = [
   { name: '/help', summary: 'list the commands and keys', run: (a) => done(a.help()) },
   { name: '/diff', summary: 'show what Asterow changed in this session', run: (a) => done(a.diff()) },
   { name: '/undo', summary: "take back the last turn's file changes", run: (a) => done(a.undo()) },
-  { name: '/compact', summary: 'summarise the session to free up context', run: (a) => done(a.compact()) },
+  { name: '/compact', args: '[focus]', summary: 'summarise the session, keeping what you name', run: (a, arg) => done(a.compact(arg)) },
   { name: '/status', summary: 'the model, the mode and the context in use', run: (a) => done(a.status()) },
   { name: '/mode', args: '[ask|edits|plan|auto]', summary: 'switch what runs without asking', choices: MODES, run: (a, arg) => done(a.mode(arg)) },
   { name: '/model', args: '[name]', summary: 'use another installed model', run: (a, arg) => done(a.model(arg)) },

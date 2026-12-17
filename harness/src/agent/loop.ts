@@ -66,11 +66,11 @@ function synthetic(deps: LoopDeps, text: string): void {
 }
 
 // Replaces everything before firstKeptId with a summary. The model writes it; when it can't, the ledger's own facts stand in.
-async function compact(deps: LoopDeps, firstKeptId: string, signal: AbortSignal): Promise<void> {
+async function compact(deps: LoopDeps, firstKeptId: string, signal: AbortSignal, focus = ''): Promise<void> {
   const entries = deps.store.entries()
   let written: string | null = null
   try {
-    const reply = await collectReply(deps.provider, request(deps, summaryMessages(entries, firstKeptId, deps.budget, deps.estimator), [], SUMMARY_TOKENS), signal, {
+    const reply = await collectReply(deps.provider, request(deps, summaryMessages(entries, firstKeptId, deps.budget, deps.estimator, focus), [], SUMMARY_TOKENS), signal, {
       retries: 1,
       baseDelayMs: deps.config.retryBaseMs,
       sleep: deps.sleep,
@@ -84,15 +84,15 @@ async function compact(deps: LoopDeps, firstKeptId: string, signal: AbortSignal)
   say(deps, written === null ? 'The context was nearly full and no summary could be written, so earlier steps were replaced by a list of the files and checks.' : 'The context was nearly full, so earlier steps were summarised.')
 }
 
-// Frees context at once, whatever the estimate says: /compact and the retry after a server overflow.
-export async function forceRelief(deps: LoopDeps, signal: AbortSignal): Promise<boolean> {
+// Frees context at once, whatever the estimate says: /compact (with what the user wants kept) and the retry after a server overflow.
+export async function forceRelief(deps: LoopDeps, signal: AbortSignal, focus = ''): Promise<boolean> {
   const tools = frozenTools(deps)
   const eager = { ...deps.budget, softLimit: 0 }
   for (let pass = 0; pass < 2; pass++) {
     const relief = planRelief(deps.store.entries(), tools, deps.estimator, eager)
     if (relief.kind === 'clear') deps.store.append({ type: 'clear', toolEntryIds: relief.toolEntryIds, at: now() })
     else if (relief.kind === 'compact') {
-      await compact(deps, relief.firstKeptId, signal)
+      await compact(deps, relief.firstKeptId, signal, focus)
       return true
     }
   }

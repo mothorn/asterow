@@ -1,5 +1,6 @@
 // Asterow's model registry, models/asterow.json at the project root: the aliases chat, code and studywick, the exact Docker Model
-// Runner ID each runs, the ID of the model trained later, and the older names that still mean it. It is runtime data,
+// Runner ID each runs, the ID of the model trained later, the older names that still mean it, and a model's own window when it
+// has one. It is runtime data,
 // read when Workbench starts, so a new model or ID is a change to that file and not to this code.
 import { existsSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
@@ -12,6 +13,8 @@ export interface RegistryModel {
   aliases: string[]
   legacyIds: string[]
   capabilities: string[]
+  // The window this model runs at, when it isn't the registry's shared contextSize (Studywick's 131,072).
+  contextSize?: number | null
 }
 
 export interface Registry {
@@ -51,6 +54,7 @@ export function loadRegistry(path: string): Registry | null {
         aliases: list(entry.aliases),
         legacyIds: list(entry.legacyIds),
         capabilities: list(entry.capabilities),
+        contextSize: typeof entry.contextSize === 'number' && Number.isInteger(entry.contextSize) && entry.contextSize > 0 ? entry.contextSize : null,
       }
     }),
   }

@@ -49,7 +49,7 @@ function wireMessage(m: ChatMessage): Record<string, unknown> {
 }
 
 // The context window and keep-alive live in the model's settings (see configure), not in the request.
-function wire(req: ChatRequest): Record<string, unknown> {
+function wire(req: ChatRequest, settings: boolean): Record<string, unknown> {
   return {
     model: req.model,
     messages: req.messages.map(wireMessage),
@@ -58,7 +58,7 @@ function wire(req: ChatRequest): Record<string, unknown> {
     stream_options: { include_usage: true },
     max_tokens: req.numPredict,
     temperature: req.temperature,
-    chat_template_kwargs: { enable_thinking: req.think },
+    ...(settings ? { chat_template_kwargs: { enable_thinking: req.think } } : {}),
   }
 }
 
@@ -96,7 +96,17 @@ function serverError(text: string, status: number | null): ProviderError {
   return new ProviderError('fatal', `Docker Model Runner refused the request with HTTP ${status} (${text}).`, /think/i.test(text) ? 'Run it again without --think.' : HINTS.fatal)
 }
 
-export function createDockerProvider(opts: { host: string; firstByteTimeoutMs: number; idleTimeoutMs: number }): Provider {
+// The gateway (harness/gateway) also uses this for an OpenAI-compatible provider: its own chat path and headers, and none of
+// Model Runner's settings calls.
+export function createDockerProvider(opts: {
+  host: string
+  firstByteTimeoutMs: number
+  idleTimeoutMs: number
+  chatPath?: string
+  headers?: () => Record<string, string>
+  settings?: boolean
+}): Provider {
+  const settings = opts.settings !== false
   const metaMs = Math.min(opts.firstByteTimeoutMs, META_TIMEOUT_MS)
   const dropped = () => new ProviderError('transient', 'The connection to Docker Model Runner dropped before the reply was finished.', HINTS.transient)
   const strange = () => new ProviderError('fatal', `The server at ${opts.host} didn't answer like Docker Model Runner.`, 'Check MODEL_RUNNER_HOST, then try again.')
@@ -122,8 +132,9 @@ export function createDockerProvider(opts: { host: string; firstByteTimeoutMs: n
     arm(firstMs, `Docker Model Runner didn't start answering within ${span(firstMs)}.`, 'Try again, or raise firstByteTimeoutMs in config.json if the model needs longer to load.')
     try {
       const res = await fetch(opts.host + path, {
-        ...(body === undefined ? {} : { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),
+        ...(body === undefined ? { headers: { ...opts.headers?.() } } : { method: 'POST', headers: { 'content-type': 'application/json', ...opts.headers?.() }, body: JSON.stringify(body) }),
         signal: ctl.signal,
+        redirect: 'error',
         timeout: false,
       }).catch((err: unknown) =>
         fail(isRecord(err) && err.code === 'ECONNRESET' ? dropped() : new ProviderError('unreachable', `Can't reach Docker Model Runner at ${opts.host}.`, HINTS.unreachable)),
@@ -221,7 +232,7 @@ export function createDockerProvider(opts: { host: string; firstByteTimeoutMs: n
 
   async function* chat(req: ChatRequest, signal: AbortSignal): AsyncGenerator<ProviderEvent> {
     if (signal.aborted) throw abortError()
-    await configure(req, signal)
+    if (settings) await configure(req, signal)
     const calls: { id: string; name: string; args: string }[] = []
     let reason: StopReason = 'stop'
     let promptTokens: number | null = null
@@ -229,7 +240,7 @@ export function createDockerProvider(opts: { host: string; firstByteTimeoutMs: n
     function* flush(): Generator<ProviderEvent> {
       for (const c of calls.splice(0)) if (c) yield { type: 'tool_call', call: { id: c.id || `call_${crypto.randomUUID().slice(0, 8)}`, name: c.name, arguments: argumentsOf(c.args) } }
     }
-    for await (const raw of lines(receive('/engines/v1/chat/completions', wire(req), signal, opts.firstByteTimeoutMs, opts.idleTimeoutMs))) {
+    for await (const raw of lines(receive(opts.chatPath ?? '/engines/v1/chat/completions', wire(req, settings), signal, opts.firstByteTimeoutMs, opts.idleTimeoutMs))) {
       const line = raw.replace(/\r$/, '')
       if (!line || line.startsWith(':') || /^(event|id|retry)(:|$)/.test(line)) continue
       if (!line.startsWith('data:')) break

@@ -136,6 +136,9 @@ export interface Config {
   // models/asterow.json, or another registry of aliases; null uses the one beside the harness.
   registry: string | null
   contextTokens: number
+  // true when config.json or --ctx set contextTokens; otherwise one of Asterow's models with a window of its own (the registry's
+  // contextSize, or the gateway's route) runs at that window.
+  contextFromUser?: boolean
   outputTokens: number
   temperature: number
   think: boolean
@@ -157,6 +160,10 @@ export interface Config {
   memoryShare: number
   // Brave web search through Brave's own MCP server (web/brave.ts). Off unless --web-search or "webSearch": true.
   webSearch: boolean
+  // Aarav's gateway (harness/gateway): its address, and whether this run uses it. null picks the gateway when this device is
+  // signed in to it (asterow login) and Docker Model Runner otherwise.
+  gateway: string
+  provider: 'gateway' | 'local' | null
 }
 
 // ---------- permissions (permission/*) ----------

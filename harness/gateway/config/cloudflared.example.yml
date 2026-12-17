@@ -1,0 +1,14 @@
+# Copy to cloudflared.yml (never committed) after `cloudflared tunnel create asterow-api`, and put that tunnel's ID below.
+# Only api.lighting.directory is routed, and only to the gateway; every other hostname gets a 404 from the tunnel.
+# The lighting.directory site and every other record in the zone are untouched: the tunnel adds one CNAME, for "api".
+tunnel: REPLACE-WITH-TUNNEL-ID
+credentials-file: /run/secrets/tunnel_credentials
+no-autoupdate: true
+metrics: 127.0.0.1:2000
+ingress:
+  - hostname: api.lighting.directory
+    service: http://gateway:8080
+    originRequest:
+      connectTimeout: 10s
+      noHappyEyeballs: true
+  - service: http_status:404

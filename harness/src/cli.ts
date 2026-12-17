@@ -5,9 +5,11 @@ import { parseArgs } from 'node:util'
 import pkg from '../package.json' with { type: 'json' }
 import { diffCommand, modelsCommand, sessionsCommand } from './app/commands.ts'
 import { doctor } from './app/doctor.ts'
+import { login, logout } from './app/login.ts'
 import { runHeadless } from './app/headless.ts'
 import { runInteractive } from './app/interactive.ts'
 import { loadConfig } from './config.ts'
+import { DEFAULT_GATEWAY } from './gateway/http.ts'
 import { listSessions } from './session/store.ts'
 import type { Config, Mode } from './types.ts'
 
@@ -18,11 +20,16 @@ Usage
   asterow "task"               start it with a first message
   asterow -p "task"            run one turn with no prompt and print the answer
   asterow doctor | sessions | models | diff
+  asterow login | logout       sign this device in to (or out of) an Asterow gateway with your invite
 
 Models
   code (the default), chat and studywick are Asterow Code, Asterow Chat and Studywick, and coda, verse, trace and
   field still name the first two. Any installed model named asterow-<name>-<number>, like asterow-fast-1.0, counts
   as an Asterow model.
+
+Gateway
+  After asterow login, models and web search run on the Asterow gateway (${DEFAULT_GATEWAY} unless --gateway or
+  "gateway" in config.json names another) and this device needs no key. --local uses Docker Model Runner here instead.
 
 Options
   -p, --print            run one turn and exit (exit codes: 0 done, 1 error, 2 usage, 3 step limit or stuck, 130 cancelled, 141 output closed)
@@ -39,12 +46,15 @@ Options
       --web-search       let the model search the web with Brave (needs BRAVE_API_KEY; each search asks first)
       --no-web-search    turn web search off, even when config.json turns it on
       --cwd <dir>        work in this folder
+      --gateway <url>    use the Asterow gateway at this address (https://)
+      --local            use Docker Model Runner on this machine, even when signed in to a gateway
+      --device <name>    with login: the name the gateway shows for this device
       --version, --help
 
 hyperal still starts Asterow Workbench, and ~/.hyperal is still read when there is no ~/.asterow.
 `
 
-const SUBCOMMANDS = ['doctor', 'sessions', 'models', 'diff']
+const SUBCOMMANDS = ['doctor', 'sessions', 'models', 'diff', 'login', 'logout']
 const MODES: Mode[] = ['ask', 'edits', 'plan', 'auto']
 
 const say = (text: string) => process.stdout.write(`${text}\n`)
@@ -74,6 +84,9 @@ function parse(argv: string[]) {
       'web-search': { type: 'boolean' },
       'no-web-search': { type: 'boolean' },
       cwd: { type: 'string' },
+      gateway: { type: 'string' },
+      local: { type: 'boolean' },
+      device: { type: 'string' },
       version: { type: 'boolean' },
       help: { type: 'boolean' },
     },
@@ -140,6 +153,7 @@ export async function main(argv: string[]): Promise<number> {
   try {
     if (values['web-search'] && values['no-web-search']) throw new Error('Use --web-search or --no-web-search, not both.')
     if (values.mode !== undefined && !MODES.includes(values.mode as Mode)) throw new Error(`The mode has to be ask, edits, plan or auto, not "${values.mode}".`)
+    if (values.gateway !== undefined && values.local) throw new Error('Use --gateway or --local, not both.')
     config = loadConfig({
       model: values.model,
       mode: values.mode as Mode | undefined,
@@ -149,6 +163,8 @@ export async function main(argv: string[]): Promise<number> {
       sandbox: values['no-sandbox'] ? false : undefined,
       network: values.network ? true : undefined,
       webSearch: values['no-web-search'] ? false : values['web-search'] ? true : undefined,
+      gateway: values.gateway,
+      provider: values.local ? 'local' : values.gateway !== undefined ? 'gateway' : undefined,
     })
   } catch (error) {
     return usage(error instanceof Error ? error.message : String(error))
@@ -160,6 +176,8 @@ export async function main(argv: string[]): Promise<number> {
   const [first, ...rest] = positionals
   if (first !== undefined && SUBCOMMANDS.includes(first) && rest.length === 0) {
     if (first === 'doctor') return doctor(config)
+    if (first === 'login') return login(config, { device: values.device })
+    if (first === 'logout') return logout(config)
     if (first === 'sessions') return sessionsCommand(config, cwd)
     if (first === 'models') return modelsCommand(config)
     return diffCommand(config, cwd)

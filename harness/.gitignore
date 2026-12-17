@@ -2,3 +2,10 @@ node_modules/
 .evidence/
 # Scripts that make files stay on the machine that runs them; what they make is committed.
 scripts/make-*
+# The gateway's live state stays on the machine that runs it: secret files, the real routes and tunnel config, the client build.
+gateway/secrets/*
+!gateway/secrets/README.md
+gateway/config/routes.json
+gateway/config/cloudflared.yml
+gateway/.env
+dist/

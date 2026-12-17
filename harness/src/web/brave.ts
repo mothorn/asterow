@@ -111,12 +111,32 @@ export async function openWebSearch(config: Config, env: Record<string, string |
     const offered = await client.listTools()
     const names = WEB_TOOLS.filter((name) => offered.some((tool) => tool.name === name))
     if (names.length === 0) throw new Error(`Brave's search server offers neither ${WEB_TOOLS.join(' nor ')}, so web search can't run.`)
-    const tools = names.map((name) => webTool(name, offered.find((tool) => tool.name === name)!, client, config, names))
+    const tools = names.map((name) => webTool(name, offered.find((tool) => tool.name === name)!, client, config, names, 'api.search.brave.com'))
     return { server: `${client.server.name} ${client.server.version}`, tools, close: () => client.close() }
   } catch (error) {
     await client.close()
     throw error
   }
+}
+
+// Web search through Aarav's gateway: the same tools, checks and approval card, with the searches sent to the gateway, which
+// holds the Brave key and runs Brave's server. Nothing starts on this machine and no key is needed here.
+export async function openGatewaySearch(
+  config: Config,
+  gateway: { gateway: string; searchTools(): Promise<McpTool[]>; search(name: string, args: Record<string, unknown>, opts: { signal: AbortSignal; timeoutMs: number }): Promise<McpResult> },
+): Promise<WebSearch> {
+  let offered: McpTool[]
+  try {
+    offered = await gateway.searchTools()
+  } catch (error) {
+    throw new Error(`Web search is on, but the gateway can't provide it: ${error instanceof Error ? error.message : String(error)} Or run without --web-search.`)
+  }
+  const names = WEB_TOOLS.filter((name) => offered.some((tool) => tool.name === name))
+  if (names.length === 0) throw new Error(`The gateway offers neither ${WEB_TOOLS.join(' nor ')}, so web search can't run. Run without --web-search.`)
+  const client = { callTool: (name: string, args: Record<string, unknown>, opts: { signal: AbortSignal; timeoutMs: number }) => gateway.search(name, args, opts) }
+  const host = new URL(gateway.gateway).host
+  const tools = names.map((name) => webTool(name, offered.find((tool) => tool.name === name)!, client, config, names, `through the Asterow gateway at ${host}`))
+  return { server: `Brave Search through ${host}`, tools, close: async () => {} }
 }
 
 export const isWebTool = (name: string): boolean => (WEB_TOOLS as readonly string[]).includes(name)
@@ -182,7 +202,7 @@ function failure(name: WebToolName, text: string, others: WebToolName[]): string
   return `Brave Search returned an error: ${flatten(text).slice(0, 200)}`
 }
 
-function webTool(name: WebToolName, offered: McpTool, client: McpClient, config: Config, names: WebToolName[]): ToolDef {
+function webTool(name: WebToolName, offered: McpTool, client: Pick<McpClient, 'callTool'>, config: Config, names: WebToolName[], via: string): ToolDef {
   const props = offered.inputSchema.properties ?? {}
   const withCount = name === 'brave_web_search' && 'count' in props
   const withFreshness = 'freshness' in props
@@ -232,7 +252,7 @@ function webTool(name: WebToolName, offered: McpTool, client: McpClient, config:
         kind: 'web',
         tool: name,
         target: query,
-        preview: `Sends only this to Brave Search (api.search.brave.com):\n${JSON.stringify(sent)}`,
+        preview: `Sends only this to Brave Search (${via}):\n${JSON.stringify(sent)}`,
         risk: 'normal',
         grantKey: 'web:search',
       }

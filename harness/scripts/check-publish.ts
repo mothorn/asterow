@@ -1,10 +1,11 @@
-// Scans harness/ for what must not be published: the home folder path, the account's user name, an e-mail address, a local-network address.
+// Scans harness/ for what must not be published: the home folder path, the account's user name, an e-mail address, a local-network
+// address, and anything shaped like a credential (test values say DUMMY, or are built at run time, so they don't match).
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { homedir, userInfo } from 'node:os'
 import { join, relative, resolve } from 'node:path'
 
 const root = resolve(import.meta.dir, '..')
-const SKIP = new Set(['node_modules', '.evidence', '.git'])
+const SKIP = new Set(['node_modules', '.evidence', '.git', 'dist', 'secrets'])
 const lan = `${['10', '0', '0'].join('.')}.`
 const user = userInfo().username
 const rules: { what: string; test: (line: string) => boolean }[] = [
@@ -12,6 +13,7 @@ const rules: { what: string; test: (line: string) => boolean }[] = [
   { what: 'the account user name', test: (line) => user.length > 2 && line.toLowerCase().includes(user.toLowerCase()) },
   { what: 'an e-mail address', test: (line) => /[\w.%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/.test(line) },
   { what: 'a local-network address', test: (line) => line.includes(lan) },
+  { what: 'something shaped like a credential', test: (line) => !line.includes('DUMMY') && /(\bsk-(ant-|proj-)?[A-Za-z0-9_-]{32,}|\bgh[pousr]_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{30,}|\bhf_[A-Za-z0-9]{34,}|AKIA[A-Z0-9]{16}|\bBSA[A-Za-z0-9_-]{24,}|\baw1_[A-Za-z0-9_-]{43}|\bawi_[A-Za-z0-9_-]{24}|"TunnelSecret"\s*:\s*"[A-Za-z0-9+/=]{20})/.test(line) },
 ]
 
 function* files(dir: string): Generator<string> {

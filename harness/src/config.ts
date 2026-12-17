@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { homedir, totalmem } from 'node:os'
 import { join } from 'node:path'
+import { checkGateway, DEFAULT_GATEWAY } from './gateway/http.ts'
 import type { Config, Mode } from './types.ts'
 
 const MODES: Mode[] = ['ask', 'edits', 'plan', 'auto']
@@ -34,6 +35,8 @@ export function defaultConfig(env: Record<string, string | undefined> = process.
     sessionsKept: 30,
     memoryShare: 11 / 16,
     webSearch: false,
+    gateway: env.ASTEROW_GATEWAY?.trim() || DEFAULT_GATEWAY,
+    provider: null,
   }
 }
 
@@ -75,6 +78,9 @@ export function loadConfig(overrides: Partial<Config> = {}, env: Record<string, 
   if (!MODES.includes(merged.mode)) throw new Error(`Unknown mode "${merged.mode}". Use ask, edits, plan or auto.`)
   if (typeof merged.webSearch !== 'boolean') throw new Error('webSearch in config.json has to be true or false.')
   if (merged.outputTokens >= merged.contextTokens) throw new Error('outputTokens has to be smaller than contextTokens.')
+  if (merged.provider !== null && merged.provider !== 'gateway' && merged.provider !== 'local') throw new Error('provider in config.json has to be "gateway" or "local".')
+  merged.gateway = checkGateway(merged.gateway)
+  merged.contextFromUser = file.contextTokens !== undefined || overrides.contextTokens !== undefined
   return merged
 }
 

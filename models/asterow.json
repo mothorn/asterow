@@ -1,5 +1,5 @@
 {
-  "about": "Asterow's model registry: what each alias runs, where it comes from, and what it must be able to do. Clients resolve aliases here; the Mac Studio's Docker Model Runner answers. artifact.sizeGB is the download (source, after the runbook's excludes, read from the Hugging Face API on 11 Dec 2026 for chat and code and 16 Dec 2026 for studywick (IBM Granite 4.2 30B)) and the estimated BF16 GGUF and projector; the doctor's Disk line uses them. The names were verse and coda until 16 Dec 2026, and the older names stay in aliases and legacyIds. See SERVING.md.",
+  "about": "Asterow's model registry: what each alias runs, where it comes from, and what it must be able to do. Clients resolve aliases here; the Mac Studio's Docker Model Runner answers. artifact.sizeGB is the download (source, after the runbook's excludes, read from the Hugging Face API on 11 Dec 2026 for chat and code and 16 Dec 2026 for studywick (IBM Granite 4.2 30B)) and the estimated BF16 GGUF and projector; the doctor's Disk line uses them. A model's own contextSize, where it has one, replaces the shared one. The names were verse and coda until 16 Dec 2026, and the older names stay in aliases and legacyIds. See SERVING.md.",
   "endpoint": "http://127.0.0.1:12434",
   "endpointSetting": "MODEL_RUNNER_HOST",
   "contextSize": 16384,
@@ -107,9 +107,11 @@
       "legacyIds": [],
       "capabilities": [
         "text",
-        "tools"
+        "tools",
+        "vision"
       ],
       "architecture": "granite",
+      "contextSize": 131072,
       "upstream": {
         "release": "ibm-granite/granite-4.2-30b",
         "releaseRevision": "9e668ce1c538387ef24d3644e9b0606647762636",
@@ -121,15 +123,22 @@
         "method": "IBM's instruction-tuned release, used as it is (not abliterated, so its safety training stays)",
         "format": "safetensors, BF16, 29.28B parameters, 58.6 GB"
       },
+      "eyes": {
+        "release": "ibm-granite/granite-vision-5.0-4b",
+        "revision": "3f336654d2c97e104c69039dbaa86aad50754069",
+        "license": "apache-2.0",
+        "parts": "SigLIP2 vision tower and Q-Former projectors (layerwise and spatial), 1.19 GB in BF16",
+        "fit": "the projectors' last layers bridged from 2,560 to the 30B's 4,096 wide, as Asterow 1.0 did for Granite 4.2 8B (training/vision/ at the v1.0 tag), then trained with the DoRA"
+      },
       "artifact": {
-        "format": "GGUF BF16, text only (no vision projector until Granite Vision 5.0's encoder is fitted)",
-        "madeFrom": "source at sourceRevision, without the repository's Python files",
-        "madeWith": "llama.cpp convert_hf_to_gguf.py --outtype bf16",
-        "why": "one conversion path for every Asterow model: the pinned source, converted uncompressed",
+        "format": "GGUF BF16 with Granite's deepstack mapping, plus a BF16 granite4_vision mmproj (the eyes)",
+        "madeFrom": "source at sourceRevision without the repository's Python files, joined with the eyes",
+        "madeWith": "llama.cpp convert_hf_to_gguf.py --outtype bf16, then again with --mmproj on the joined checkpoint",
+        "why": "one conversion path for every Asterow model: pinned sources, converted uncompressed; Docker's llama.cpp already runs Granite with Granite Vision's eyes",
         "sizeGB": {
-          "source": 58.6,
+          "source": 66.6,
           "model": 58.6,
-          "projector": 0
+          "projector": 1.2
         }
       }
     }

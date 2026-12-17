@@ -1,0 +1,29 @@
+# Local testing only: a relay that publishes the gateway on 127.0.0.1:8787 of this Mac and nowhere else, standing in for the
+# tunnel. The gateway itself stays on internal networks.
+#   docker compose -f compose.yaml -f compose.dev.yaml up -d --build
+services:
+  gateway:
+    environment:
+      GATEWAY_TRUST_CLOUDFLARE: "0"
+
+  ingress:
+    image: asterow-gateway:local
+    pull_policy: never
+    command: ["bun", "gateway/src/egress.ts"]
+    user: "1000:1000"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      EGRESS_PORT: "off"
+      EGRESS_FORWARD: "8787=gateway:8080"
+    ports:
+      - "127.0.0.1:8787:8787"
+    networks: [edge, devpublish]
+    depends_on: [gateway]
+    mem_limit: 64m
+    cpus: 0.25
+    pids_limit: 32
+
+networks:
+  devpublish: {}

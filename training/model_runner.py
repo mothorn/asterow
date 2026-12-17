@@ -11,7 +11,8 @@ import base64, functools, json, mimetypes, os, re, socket, subprocess, sys, urll
 from pathlib import Path
 
 REGISTRY = json.loads((Path(__file__).resolve().parent.parent / "models/asterow.json").read_text())
-CONTEXT = int(os.environ.get("ASTEROW_CONTEXT") or os.environ.get("HYPERAL_CONTEXT") or REGISTRY["contextSize"])
+ENV_CONTEXT = os.environ.get("ASTEROW_CONTEXT") or os.environ.get("HYPERAL_CONTEXT")
+CONTEXT = int(ENV_CONTEXT or REGISTRY["contextSize"])
 KEEP_ALIVE = "30m"
 URL = os.environ.get(REGISTRY["endpointSetting"], REGISTRY["endpoint"]).rstrip("/")
 URL = URL if URL.startswith("http") else "http://" + URL
@@ -67,6 +68,15 @@ def size(name):
     m = manifest(name)
     return sum(l["size"] for l in m["layers"]) if m else gib(entry(name)["config"]["size"])
 
+def context_for(name):
+    """The window a model runs at: ASTEROW_CONTEXT when set, else its own contextSize in the registry, else the shared one."""
+    if ENV_CONTEXT: return CONTEXT
+    plain = name.strip().lower()
+    for alias, m in REGISTRY["models"].items():
+        ids = [alias, *m["aliases"], m["runtimeId"], m.get("trainedId") or "", *m.get("legacyIds", [])]
+        if plain in (i.lower() for i in ids if i): return int(m.get("contextSize") or CONTEXT)
+    return CONTEXT
+
 def own_context(name):
     c = entry(name)["config"]
     g = c.get("gguf") or {}
@@ -105,7 +115,7 @@ def only(name):
         try: other = entry(r["model_name"])["id"] != me
         except SystemExit: other = True
         if other: request("/engines/unload", {"models": [r["model_name"]]})
-    want = min(CONTEXT, own_context(name))
+    want = min(context_for(name), own_context(name))
     stored = next((c["Config"] for c in request("/engines/_configure") or [] if c.get("ModelID") == me), {})
     if stored.get("context-size") != want:  # posting reloads a loaded model even with the same values, so only on a change
         request("/engines/_configure", {"model": name, "context-size": want, "keep_alive": KEEP_ALIVE})

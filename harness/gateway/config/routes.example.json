@@ -1,0 +1,86 @@
+{
+  "$comment": "Copy to routes.json (never committed) and edit. The gateway reloads it within seconds of a change. Costs are USD. Asterow's models are unlimited (requestsPerDay and tokensPerDay null); searches and spending stay capped, and concurrency and the queue keep the Mac usable.",
+  "defaultModel": "code",
+  "keepAlive": "30m",
+  "models": {
+    "code": {
+      "name": "Asterow Code",
+      "own": true,
+      "aliases": ["coda", "trace", "titan"],
+      "route": "local",
+      "upstream": ["asterow-code-1.0:135b", "asterow-code:35b-a3b-bf16"],
+      "contextTokens": 16384,
+      "maxOutputTokens": 4096,
+      "capabilities": ["tools", "thinking"]
+    },
+    "chat": {
+      "name": "Asterow Chat",
+      "own": true,
+      "aliases": ["verse", "field", "spark"],
+      "route": "local",
+      "upstream": ["asterow-chat-1.0:131b", "asterow-chat:31b-bf16"],
+      "contextTokens": 16384,
+      "maxOutputTokens": 4096,
+      "capabilities": ["tools", "thinking", "vision"]
+    },
+    "studywick": {
+      "name": "Studywick",
+      "own": true,
+      "route": "local",
+      "upstream": ["asterow-studywick-1.0:130b", "asterow-studywick:30b-bf16"],
+      "contextTokens": 131072,
+      "maxOutputTokens": 4096,
+      "capabilities": ["tools", "thinking", "vision"]
+    },
+    "qwen3.5-9b": {
+      "$comment": "The 9B stand-in that fits this Mac today. Not an Asterow model, so it is never told it is one.",
+      "name": "Qwen3.5 9B",
+      "route": "local",
+      "upstream": ["hf.co/unsloth/Qwen3.5-9B-GGUF:Q4_K_M"],
+      "contextTokens": 16384,
+      "maxOutputTokens": 4096,
+      "capabilities": ["tools", "thinking"],
+      "enabled": false
+    },
+    "cloud": {
+      "$comment": "An example OpenAI-compatible provider route. Off until a provider is chosen, priced and its key placed in secrets/provider_api_key.",
+      "name": "Cloud model",
+      "route": "provider",
+      "provider": "example",
+      "upstream": ["REPLACE-WITH-PROVIDER-MODEL-ID"],
+      "contextTokens": 32768,
+      "maxOutputTokens": 4096,
+      "capabilities": ["tools"],
+      "enabled": false,
+      "usdPerMillionInput": 0,
+      "usdPerMillionOutput": 0
+    }
+  },
+  "providers": {
+    "example": {
+      "baseUrl": "https://provider.example/v1",
+      "keyFile": "/run/secrets/provider_api_key",
+      "enabled": false
+    }
+  },
+  "search": {
+    "enabled": true,
+    "tools": ["brave_llm_context", "brave_web_search"],
+    "usdPerSearch": 0.005
+  },
+  "limits": {
+    "perUser": { "requestsPerDay": null, "tokensPerDay": null, "searchesPerDay": 40, "usdPerDay": 0.25, "concurrent": 1 },
+    "global": { "usdPerDay": 0.5, "usdPerMonth": 5, "concurrentChats": 1, "concurrentSearches": 2, "queue": 4, "queueWaitMs": 60000 },
+    "request": {
+      "maxBodyBytes": 1048576,
+      "maxMessages": 600,
+      "maxTools": 32,
+      "maxOutputTokens": 4096,
+      "firstByteTimeoutMs": 300000,
+      "idleTimeoutMs": 120000,
+      "maxDurationMs": 900000,
+      "searchTimeoutMs": 30000
+    },
+    "enroll": { "failuresPerWindow": 10, "windowMs": 600000 }
+  }
+}
