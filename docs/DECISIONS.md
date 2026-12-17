@@ -14,7 +14,7 @@
 
 - Code's repository ships its own Python tokenizer, and llama.cpp's converter would run it while converting. The Studio steps skip every Python file and use the repository's standard tokenizer instead.
 
-- Until I have the Studio, my free routes are my Mac mini and Kaggle's free GPUs, and Google Cloud is the one paid route. Studywick 0.0 is the first model I plan to train there. The Studio is a big purchase, and a working prototype is how I can show that Studywick helps students before I have one, so a small paid run is worth more to me than waiting. I price every run before it starts, and I'll choose Studywick 0.0's base when I price its run.
+- Until I have the Studio, my free routes are my Mac mini and Kaggle's free GPUs, and Google Cloud is the one paid route. Studywick 0.0 is the first model I plan to train there. The Studio is a big purchase, and a working prototype is how I can show that Studywick helps students before I have one, so a small paid run is worth more to me than waiting. I price every run before it starts. On 17 December I priced Studywick 0.0 from Google's public list prices: by my estimate about $6 to $17 per run on one A100 for an open model of 4B to 9B parameters, with nothing started yet, and I'll choose its base before the run.
 
 ## What went wrong, and what I learned
 

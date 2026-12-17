@@ -23,7 +23,7 @@ For the 409 examples that trained the first Hyperal, it reports 369 to train on 
 | Asterow Chat | Everyday questions, writing, math, translation and images | Set up on paper; waits for the Mac Studio |
 | Asterow Code | Coding agents and tool calls | Set up on paper; waits for the Mac Studio |
 | Studywick 1.0 | Turns a student's week into one plan, picks what to study first and quizzes from their notes, and never writes or submits graded work | Planning step tested with a 9B stand-in; the model waits for the Mac Studio |
-| Studywick 0.0 | A smaller first prototype of Studywick, to show that the idea works for students before I have the Mac Studio | Not trained yet; it will train on Google Cloud, on an open model I'll choose when I price the run |
+| Studywick 0.0 | A smaller first prototype of Studywick, to show that the idea works for students before I have the Mac Studio | Not trained yet; it will train on Google Cloud, on an open model I'll choose before the run |
 | Asterow Workbench | My terminal coding agent, built on Asterow Code | Version 0.2, tested with a scripted model; waits for Asterow Code on the Studio |
 
 The three main models will run on one machine, a Mac Studio with 512 GB of memory that I plan to get, so none of them has run for real yet. [How it works](docs/HOW-IT-WORKS.md) lists the checkpoint each one starts from and what I have tested so far. Before these, I trained two small test models from IBM's Granite, Asterow 1.0 and Asterow 1.0 Fast, which are finished and retired; their scores are in [Results](docs/RESULTS.md).
